@@ -1,10 +1,9 @@
-
 services:
   - type: web
     name: gold-master-ai-portal
     runtime: node
     plan: starter
-    buildCommand: cd web && npm install --include=dev && npm run build && cd ../server && npm install --include=dev && npm run build
+    buildCommand: cd web && npm install --include=dev && npm run build && cd ../server && npm install --include=dev
     startCommand: cd server && npm start
     healthCheckPath: /api/health
     envVars:
