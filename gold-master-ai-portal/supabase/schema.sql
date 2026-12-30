@@ -1,0 +1,23 @@
+-- Run this file in Supabase SQL Editor before deploying.
+create extension if not exists pgcrypto;
+create table if not exists public.gmai_invoices (
+ id uuid primary key, email text not null, plan text not null check (plan in ('monthly','quarterly','semiannual','annual')),
+ method text not null check (method in ('USDT_BEP20','USDT_TRC20','BNB','GRAM')),
+ amount numeric(30,12) not null, usd_amount numeric(12,2) not null, receiver text not null, created_block bigint,
+ status text not null default 'pending' check (status in ('pending','paid','expired','failed')),
+ tx_hash text unique, chain_block text, license_code text unique, created_at timestamptz not null default now(),
+ expires_at timestamptz not null, paid_at timestamptz
+);
+create table if not exists public.gmai_licenses (
+ id uuid primary key default gen_random_uuid(), invoice_id uuid not null unique references public.gmai_invoices(id),
+ email text not null, license_code text not null unique, plan text not null,
+ starts_at timestamptz not null, expires_at timestamptz not null,
+ status text not null default 'active' check(status in ('active','expired','revoked')),
+ mt5_login text, broker_server text, bound_at timestamptz,
+ created_at timestamptz not null default now()
+);
+create index if not exists gmai_invoices_status_expiry_idx on public.gmai_invoices(status,expires_at);
+create index if not exists gmai_licenses_email_idx on public.gmai_licenses(email);
+-- Keep these tables private. The service-role key is server-only and must never be exposed to the browser.
+alter table public.gmai_invoices enable row level security;
+alter table public.gmai_licenses enable row level security;
