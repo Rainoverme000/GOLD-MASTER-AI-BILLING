@@ -64,3 +64,19 @@ Send `x-admin-key: YOUR_ADMIN_API_KEY`:
 
 ## Payment lifecycle
 Invoice is pending until the server scanner finds a matching confirmed on-chain transfer. Only then is a license code created. The scanner runs every 30 seconds. Expired pending invoices are not accepted by the scanner.
+
+## Version 2 — nouveautés
+
+- **Marché en direct** : cours XAU/USD, EUR/USD, GBP/USD, USD/JPY, AUD/USD.
+  Avec `FOREX_API_KEY` (Twelve Data) les cours sont réels (badge LIVE) ; sans clé, ils sont
+  simulés et étiquetés SIMULATED.
+- **Robot de trading en compte démo** : stratégie EMA 9/21 sur l’or, risque 1 %, stop 0,5 %,
+  objectif 1 %. Il ne passe **aucun ordre réel**. Son capital, P&L, drawdown et trades sont
+  calculés en simulation et affichés avec un avertissement permanent.
+- **Refonte visuelle** complète (thème sombre, cartes, animations sobres, responsive).
+- **Corrections serveur** : activation de licence fiable, anti-doublon de transaction,
+  verrou du scanner, clé admin à temps constant, limitation de débit, 404 JSON pour `/api/*`.
+
+Variables ajoutées : `FOREX_API_KEY`, `MARKET_CACHE_MS`, `BOT_INTERVAL_MS` (voir `server/.env.example`).
+
+Lisez `docs/RECOMMANDATIONS.md` avant toute vente réelle.
