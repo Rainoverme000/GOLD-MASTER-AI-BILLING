@@ -2,7 +2,7 @@ name: Unzip any archive
 
 # Usage : uploadez n'importe quel .zip dans le dépôt (racine ou sous-dossier),
 # puis Actions → Unzip any archive → Run workflow.
-# Laissez le champ vide pour détecter automatiquement le ZIP, ou indiquez son chemin.
+# Laissez le champ vide : le ZIP le plus récemment ajouté est utilisé.
 on:
   workflow_dispatch:
     inputs:
@@ -34,11 +34,16 @@ jobs:
             if [[ ${#FOUND[@]} -eq 0 ]]; then
               echo "::error::Aucun fichier .zip trouvé dans le dépôt."; exit 1
             fi
-            if [[ ${#FOUND[@]} -gt 1 ]]; then
-              echo "::error::Plusieurs ZIP trouvés, indiquez le bon chemin dans le champ archive :"
-              printf '  %s\n' "${FOUND[@]}"; exit 1
-            fi
-            ARCHIVE="${FOUND[0]#./}"
+            # Plusieurs ZIP : on prend le plus récemment commité (= celui que vous venez d'uploader).
+            BEST=""; BEST_TS=0
+            echo "ZIP trouvés :"
+            for f in "${FOUND[@]}"; do
+              ts="$(git log -1 --format=%ct -- "$f" || echo 0)"
+              echo "  $f (commit du $(date -d @"${ts:-0}" '+%F %T'))"
+              if [[ "${ts:-0}" -gt "$BEST_TS" ]]; then BEST_TS="$ts"; BEST="$f"; fi
+            done
+            ARCHIVE="${BEST#./}"
+            echo "Choisi : $ARCHIVE (le plus récent)"
           fi
 
           if [[ ! -f "$ARCHIVE" ]]; then
