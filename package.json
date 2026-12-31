@@ -1,0 +1,8 @@
+{
+  "name": "gold-master-ai-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multilingual subscription and crypto-payment portal for GOLD MASTER AI",
+  "scripts": {"install:all":"npm install --prefix server && npm install --prefix web", "build":"npm run build --prefix web", "start":"npm start --prefix server", "dev":"concurrently \"npm run dev --prefix server\" \"npm run dev --prefix web\""},
+  "devDependencies": {"concurrently":"^9.1.2"}
+}
