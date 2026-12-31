@@ -41,7 +41,7 @@ function Stat({ icon, label, value, tone = '' }) {
   );
 }
 
-export function Dashboard({ lang }) {
+export function Dashboard({ lang, part }) {
   const L = lang === 'Français' ? ui.fr : ui.en;
   const market = usePoll('/api/market/quotes', 8000);
   const bot = usePoll('/api/bot/state', 10000);
@@ -49,18 +49,16 @@ export function Dashboard({ lang }) {
   const b = bot.data;
 
   return (
-    <div className="dash" id="dashboard">
+    <div className="dash" id={part === 'robot' ? 'robot' : part === 'market' ? 'market' : 'dashboard'}>
+      {(!part || part === 'market') && (
+<>
       <div className="dash-head">
         <div>
           <span className="eyebrow"><span className="pulse" />{L.live}</span>
           <h2>{L.marketTitle}</h2>
           <p className="muted">{L.marketSub}</p>
         </div>
-        {q && (
-          <span className={`source ${q.source}`}>
-            {q.source === 'live' ? <><Radio size={14} /> {L.live}</> : L.simulated}
-          </span>
-        )}
+        {q && <span className="source live"><Radio size={14} /> {L.live}</span>}
       </div>
 
       <div className="quotes">
@@ -81,8 +79,13 @@ export function Dashboard({ lang }) {
             })
           : <div className="empty">{market.err ? L.unavailable : L.connecting}</div>}
       </div>
-      {q?.source === 'simulated' && <p className="note"><Info size={14} /> {L.simulatedNote}</p>}
+      {!q && market.err && <p className="note"><Info size={14} /> {L.simulatedNote}</p>}
 
+</>
+      )}
+
+      {(!part || part === 'robot') && (
+<>
       <div className="dash-head robot-head">
         <div>
           <span className="eyebrow"><Bot size={14} />{L.robot}</span>
@@ -159,6 +162,8 @@ export function Dashboard({ lang }) {
         </>
       ) : (
         <div className="empty">{bot.err ? L.unavailable : L.initializing}</div>
+      )}
+</>
       )}
     </div>
   );

@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { usePoll } from './Dashboard.jsx';
 import { ui } from './Ui.js';
 
-export function ForexTicker({ lang }) {
+export function ForexTicker({ lang, size }) {
   const L = lang === 'Français' ? ui.fr : ui.en;
-  const { data } = usePoll('/api/market/quotes', 8000);
+  const { data, err } = usePoll('/api/market/quotes', 8000);
   const prev = useRef({});
   const [moves, setMoves] = useState({});
 
@@ -24,9 +24,9 @@ export function ForexTicker({ lang }) {
   }, [data]);
 
   return (
-    <div className="ticker-card">
+    <div className={`ticker-card ${size === 'large' ? 'large' : ''}`}>
       <div className="ticker-head">
-        <span className="ticker-label">{data?.source === 'live' ? L.live : L.simulated}</span>
+        <span className="ticker-label">{data ? L.live : L.simulated}</span>
       </div>
       <div className="tiles">
         {data
@@ -37,7 +37,7 @@ export function ForexTicker({ lang }) {
                 <small>{q.change >= 0 ? '▲' : '▼'} {Math.abs(q.change).toFixed(3)}%</small>
               </div>
             ))
-          : <div className="tile loading">…</div>}
+          : <div className="tile loading">{err ? L.simulatedNote : '…'}</div>}
       </div>
     </div>
   );

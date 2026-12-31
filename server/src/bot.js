@@ -1,7 +1,7 @@
 // Paper-trading robot (SIMULATION ONLY). It never sends orders to a broker.
 // Strategy: EMA(9) / EMA(21) crossover on XAU/USD, 1% of equity risked per trade,
 // 0.5% stop-loss and 1% take-profit. Fills are simulated at the observed price.
-import { getQuotes, fetchCandles, simulatedCandles } from './market.js';
+import { getQuotes, fetchCandles } from './market.js';
 import { config } from './config.js';
 
 const SYMBOL = 'XAU/USD';
@@ -26,7 +26,7 @@ const bot = {
   curve: [],
   prices: [],
   prevDiff: null,
-  marketSource: 'simulated',
+  marketSource: 'waiting',
   startedAt: new Date().toISOString(),
   lastTickAt: null,
   ready: false,
@@ -107,28 +107,29 @@ function tick(price) {
   if (bot.curve.length > MAX_POINTS) bot.curve.shift();
 }
 
+// The robot only uses live prices. Until they are available it does nothing.
 async function seed() {
-  let candles = null;
   try {
-    candles = await fetchCandles(SYMBOL, 60);
-    bot.marketSource = 'live';
-  } catch {
-    candles = null;
+    const candles = await fetchCandles(SYMBOL, 60);
+    if (candles?.length) {
+      bot.prices = candles.slice(-MAX_POINTS);
+      bot.prevDiff = null;
+      bot.marketSource = 'live';
+      bot.ready = true;
+    }
+  } catch (err) {
+    console.error('Robot waiting for live candles:', err.message);
   }
-  if (!candles) candles = simulatedCandles(SYMBOL, 60);
-  bot.prices = candles.slice(-MAX_POINTS);
-  bot.prevDiff = null;
-  bot.ready = true;
 }
 
 async function step() {
+  if (!bot.ready) { await seed(); return; }
   try {
     const q = await getQuotes();
-    bot.marketSource = q.source;
     const price = q.quotes.find((x) => x.pair === SYMBOL)?.price;
     if (price) tick(price);
   } catch (err) {
-    console.error('Robot tick failed:', err.message);
+    console.error('Robot tick skipped:', err.message);
   }
 }
 
@@ -165,7 +166,7 @@ export function getBotState() {
     prices: bot.prices.slice(-120),
     curve: bot.curve.slice(-200),
     recentTrades: closed.slice(0, 10),
-    disclaimer: 'Simulation (paper trading). Aucun ordre réel n’est envoyé à un courtier. Les résultats simulés ne garantissent aucun gain futur.',
+    disclaimer: 'Les performances passées ne garantissent pas les résultats futurs. Le trading comporte un risque de perte en capital.',
   };
 }
 
@@ -173,7 +174,6 @@ let started = false;
 export async function startBot() {
   if (started) return;
   started = true;
-  await seed();
   await step();
   setInterval(step, config.botIntervalMs);
 }
