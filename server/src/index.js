@@ -216,7 +216,7 @@ app.post('/api/license/verify', async (req, res) => {
 });
 
 // --- admin API ---------------------------------------------------------------
-app.post('/api/admin/scan', adminAuth, async (_req, res) => res.json(await scanPending()));
+app.get('/api/admin/scan-status', adminAuth, (_req, res) => res.json({ scanning, intervalSeconds: 30 }));
 
 app.get('/api/admin/invoices', adminAuth, async (_req, res) => {
   try {
@@ -271,51 +271,6 @@ app.get('/api/admin/licenses', adminAuth, async (_req, res) => {
   }
 });
 
-app.post('/api/admin/licenses/:id/:action', adminAuth, async (req, res) => {
-  try {
-    const d = requireDb();
-    const { id, action } = req.params;
-    let patch;
-    if (action === 'revoke') patch = { status: 'revoked' };
-    else if (action === 'restore') patch = { status: 'active' };
-    else if (action === 'unbind') patch = { mt5_login: null, broker_server: null, bound_at: null };
-    else if (action === 'extend') {
-      const days = Number(req.body?.days);
-      if (!(days > 0 && days <= 3650)) return res.status(400).json({ error: 'days must be between 1 and 3650' });
-      const { data: cur, error: e0 } = await d.from('gmai_licenses').select('expires_at').eq('id', id).single();
-      if (e0) throw e0;
-      const base = Math.max(Date.now(), new Date(cur.expires_at).getTime());
-      patch = { expires_at: new Date(base + days * 86400000).toISOString(), status: 'active' };
-    } else return res.status(400).json({ error: 'Unknown action' });
-    const { data, error } = await d.from('gmai_licenses').update(patch).eq('id', id).select().single();
-    if (error) throw error;
-    res.json(data);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-app.post('/api/admin/invoices/:id/:action', adminAuth, async (req, res) => {
-  try {
-    const d = requireDb();
-    const { id, action } = req.params;
-    const { data: inv, error } = await d.from('gmai_invoices').select('*').eq('id', id).single();
-    if (error || !inv) return res.status(404).json({ error: 'Invoice not found' });
-    if (action === 'activate') {
-      if (inv.status === 'paid') return res.json({ ok: true, note: 'already paid' });
-      await activateInvoice(inv, { hash: `manual-${inv.id}`, block: null });
-      return res.json({ ok: true });
-    }
-    if (action === 'expire') {
-      await d.from('gmai_invoices').update({ status: 'expired' }).eq('id', id).eq('status', 'pending');
-      return res.json({ ok: true });
-    }
-    return res.status(400).json({ error: 'Unknown action' });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
 // Unknown API routes must return JSON, not the web app.
 app.all('/api/*', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -352,6 +307,8 @@ async function scanPending() {
   if (scanning) return { checked: 0, paid: 0, errors: [], skipped: 'scan already running' };
   scanning = true;
   let checked = 0;
+  // Automatic: licences whose end date has passed become expired.
+  await db.from('gmai_licenses').update({ status: 'expired' }).eq('status', 'active').lt('expires_at', new Date().toISOString());
   let paid = 0;
   const errors = [];
   try {
@@ -361,7 +318,8 @@ async function scanPending() {
     for (const inv of data || []) {
       checked++;
       try {
-        if (new Date(inv.expires_at) <= new Date()) {
+        // Late payments still activate automatically: an invoice is only expired after a 24h grace period.
+        if (Date.now() - new Date(inv.expires_at).getTime() > 24 * 3600 * 1000) {
           await db.from('gmai_invoices').update({ status: 'expired' }).eq('id', inv.id).eq('status', 'pending');
           continue;
         }

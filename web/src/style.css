@@ -325,3 +325,16 @@ td small { font-weight: 600; }
 .sysrow { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #000; font-size: 14px; }
 .ticker-card.large .tiles { grid-template-columns: repeat(5, 1fr); }
 @media (max-width: 900px) { .admin-grid { grid-template-columns: repeat(2, 1fr); } .ticker-card.large .tiles { grid-template-columns: 1fr 1fr; } }
+
+.trial-top { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; height: 46px; padding: 0 20px; border-radius: 999px; border: 2px solid #000; background: var(--gold); font-weight: 800; color: #000; }
+.trial-top:hover { transform: translateY(-2px); }
+.grant { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.grant b { width: 100%; }
+.grant input, .grant select, .filter { height: 40px; padding: 0 12px; border: 2px solid #000; border-radius: 10px; background: #fff; }
+.filter { margin-bottom: 12px; }
+.grant + .table-wrap { margin-top: 14px; }
+.live-dot { font-size: 13px; font-weight: 800; color: #000; }
+.st { display: inline-block; padding: 4px 9px; border-radius: 999px; border: 1.5px solid #000; font-size: 12px; font-weight: 800; }
+.st-paid, .st-active { background: #d8f5e7; }
+.st-pending { background: var(--gold-soft); }
+.st-expired, .st-revoked { background: #fde0e2; }

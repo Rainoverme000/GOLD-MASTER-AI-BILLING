@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 
-const TABS = [['summary', 'Résumé'], ['invoices', 'Factures'], ['licenses', 'Licences'], ['system', 'Système']];
+// Automatic monitoring console: everything runs on the server, this page only shows it live.
+const TABS = [['summary', 'Vue générale'], ['invoices', 'Paiements'], ['licenses', 'Licences'], ['system', 'Système']];
+const PATHS = { summary: 'summary', invoices: 'invoices', licenses: 'licenses', system: 'config' };
 
 export function Admin() {
   const [key, setKey] = useState('');
@@ -8,45 +10,33 @@ export function Admin() {
   const [tab, setTab] = useState('summary');
   const [data, setData] = useState(null);
   const [msg, setMsg] = useState('');
-  const [days, setDays] = useState({});
+  const [updated, setUpdated] = useState('');
 
-  const call = async (path, opts = {}) => {
-    const r = await fetch(`/api/admin/${path}`, {
-      ...opts,
-      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
-    return d;
-  };
-
-  const load = async (t = tab) => {
-    const path = { summary: 'summary', invoices: 'invoices', licenses: 'licenses', system: 'config' }[t];
+  const load = async (t, k) => {
     try {
-      setData(await call(path));
+      const r = await fetch(`/api/admin/${PATHS[t]}`, { headers: { 'x-admin-key': k } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+      setData(d);
       setMsg('');
+      setUpdated(new Date().toLocaleTimeString());
     } catch (e) {
       setMsg(e.message);
       if (e.message === 'Unauthorized') setAuthed(false);
     }
   };
 
-  useEffect(() => { if (authed) load(tab); }, [tab, authed]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Refresh automatically every 15 seconds while logged in.
+  useEffect(() => {
+    if (!authed) return undefined;
+    load(tab, key);
+    const id = setInterval(() => load(tab, key), 15000);
+    return () => clearInterval(id);
+  }, [authed, tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const login = async (e) => {
+  const login = (e) => {
     e.preventDefault();
     setAuthed(true);
-    await load('summary');
-  };
-
-  const act = async (path, body) => {
-    try {
-      await call(path, { method: 'POST', body: JSON.stringify(body || {}) });
-      setMsg('Action effectuée.');
-      load(tab);
-    } catch (e) {
-      setMsg(e.message);
-    }
   };
 
   if (!authed) {
@@ -72,6 +62,7 @@ export function Admin() {
             <button key={id} type="button" className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
+        <span className="live-dot">● Automatique · {updated}</span>
         <button type="button" className="ghost small-btn" onClick={() => { setAuthed(false); setKey(''); }}>Déconnexion</button>
       </header>
 
@@ -83,16 +74,13 @@ export function Admin() {
           <div className="panel"><small>Payées</small><b>{data.paid}</b></div>
           <div className="panel"><small>En attente</small><b>{data.pending}</b></div>
           <div className="panel"><small>Revenus</small><b>${Number(data.revenue).toFixed(2)}</b></div>
-          <div className="panel full">
-            <button className="primary" type="button" onClick={() => act('scan')}>Lancer la vérification des paiements</button>
-          </div>
         </div>
       )}
 
       {tab === 'invoices' && Array.isArray(data) && (
         <div className="table-wrap panel">
           <table>
-            <thead><tr><th>Date</th><th>E-mail</th><th>Plan</th><th>Méthode</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Date</th><th>E-mail</th><th>Plan</th><th>Méthode</th><th>Montant</th><th>Statut</th><th>Licence</th></tr></thead>
             <tbody>
               {data.map((i) => (
                 <tr key={i.id}>
@@ -101,12 +89,8 @@ export function Admin() {
                   <td>{i.plan}</td>
                   <td>{i.method}</td>
                   <td>{i.amount}</td>
-                  <td>{i.status}</td>
-                  <td className="actions">
-                    {i.status === 'pending' && <button type="button" onClick={() => act(`invoices/${i.id}/activate`)}>Activer</button>}
-                    {i.status === 'pending' && <button type="button" onClick={() => act(`invoices/${i.id}/expire`)}>Expirer</button>}
-                    {i.license_code && <code>{i.license_code.slice(0, 10)}…</code>}
-                  </td>
+                  <td><span className={`st st-${i.status}`}>{i.status}</span></td>
+                  <td>{i.license_code ? `${i.license_code.slice(0, 10)}…` : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -117,23 +101,15 @@ export function Admin() {
       {tab === 'licenses' && Array.isArray(data) && (
         <div className="table-wrap panel">
           <table>
-            <thead><tr><th>E-mail</th><th>Plan</th><th>Statut</th><th>Expire</th><th>MT5</th><th>Actions</th></tr></thead>
+            <thead><tr><th>E-mail</th><th>Plan</th><th>Statut</th><th>Expire</th><th>MT5</th></tr></thead>
             <tbody>
               {data.map((l) => (
                 <tr key={l.id}>
                   <td>{l.email}</td>
                   <td>{l.plan}</td>
-                  <td>{l.status}</td>
+                  <td><span className={`st st-${l.status}`}>{l.status}</span></td>
                   <td>{new Date(l.expires_at).toLocaleDateString()}</td>
                   <td>{l.mt5_login || '—'}</td>
-                  <td className="actions">
-                    {l.status === 'active'
-                      ? <button type="button" onClick={() => act(`licenses/${l.id}/revoke`)}>Révoquer</button>
-                      : <button type="button" onClick={() => act(`licenses/${l.id}/restore`)}>Réactiver</button>}
-                    <button type="button" onClick={() => act(`licenses/${l.id}/unbind`)}>Délier MT5</button>
-                    <input type="number" min="1" placeholder="jours" value={days[l.id] || ''} onChange={(e) => setDays({ ...days, [l.id]: e.target.value })} />
-                    <button type="button" onClick={() => act(`licenses/${l.id}/extend`, { days: Number(days[l.id]) })}>Prolonger</button>
-                  </td>
                 </tr>
               ))}
             </tbody>

@@ -187,6 +187,9 @@ function App() {
           <div className="glow g2" aria-hidden="true" />
           <div className="wrap hero-grid">
             <div className="hero-copy">
+              <button type="button" className="trial-top" onClick={() => { document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth' }); setTimeout(() => document.getElementById('email')?.focus(), 500); }}>
+                {L.trialStart} <Clock3 size={17} />
+              </button>
               <span className="eyebrow"><span className="pulse" />{t.tag}</span>
               <h1>{t.title}</h1>
               <p className="lead">{t.sub}</p>
