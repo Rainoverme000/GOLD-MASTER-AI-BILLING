@@ -123,6 +123,24 @@ function App() {
   const resetInvoice = () => { setInvoice(null); setError(''); };
   const paid = invoice?.status === 'paid';
 
+  if (window.location.pathname.replace(/\/$/, '') === '/live') {
+    return (
+      <div className="app" dir={rtl ? 'rtl' : 'ltr'}>
+        <header className="nav">
+          <div className="wrap nav-in">
+            <a className="brand" href="/">
+              <span className="brandmark">G<span>M</span></span>
+              <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
+            </a>
+            <div className="navright"><a className="ghost small-btn" href="/#plans">{t.choose}</a></div>
+          </div>
+        </header>
+        <main className="section wrap"><Dashboard lang={lang} /></main>
+        <footer className="footer"><div className="wrap"><p>{t.disclaimer}</p></div></footer>
+      </div>
+    );
+  }
+
   return (
     <div className="app" dir={rtl ? 'rtl' : 'ltr'}>
       <header className="nav">
@@ -132,7 +150,7 @@ function App() {
             <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
           </a>
           <nav className="navlinks" aria-label="Main">
-            <a href="#dashboard">{L.seeLive}</a>
+            <a href="/live">{L.seeLive}</a>
             <a href="#plans">{t.choose}</a>
           </nav>
           <div className="navright">
@@ -159,24 +177,15 @@ function App() {
               <p className="lead">{t.sub}</p>
               <div className="hero-cta">
                 <a className="primary" href="#plans">{t.choose}<ArrowRight size={18} /></a>
-                <a className="ghost" href="#dashboard">{L.seeLive}</a>
+                <a className="ghost" href="/live">{L.seeLive}</a>
               </div>
               <div className="hero-points">
                 <span><ShieldCheck size={16} />{t.secure}</span>
                 <span><Zap size={16} />{t.instant}</span>
               </div>
             </div>
-            <div className="hero-visual" aria-hidden="true">
-              <div className="hero-coin">GM</div>
-              <div className="float-card f1"><Sparkles size={15} /> {L.statPlans}</div>
-              <div className="float-card f2"><LockKeyhole size={15} /> {L.statNetworks}</div>
-              <div className="float-card f3"><Globe2 size={15} /> {L.statLangs}</div>
-            </div>
+            <div className="hero-visual" aria-hidden="true"><div className="hero-coin">GM</div></div>
           </div>
-        </section>
-
-        <section className="section wrap">
-          <Dashboard lang={lang} />
         </section>
 
         <section className="section wrap" id="plans">
@@ -308,14 +317,6 @@ function App() {
             </div>
           )}
           {error && invoice && <div className="error" role="alert"><AlertCircle size={17} />{error}</div>}
-        </section>
-
-        <section className="trustband">
-          <div className="wrap trust-items">
-            <div><ShieldCheck size={22} /><span><b>{t.trust}</b><small>{t.trustText}</small></span></div>
-            <div><Zap size={22} /><span><b>{L.trustAuto}</b><small>{L.trustAutoText}</small></span></div>
-            <div><Headphones size={22} /><span><b>{L.trustSupport}</b><small>{t.faq}</small></span></div>
-          </div>
         </section>
       </main>
 
