@@ -1,31 +1,337 @@
-import React,{useEffect,useMemo,useState} from 'react';import{createRoot}from'react-dom/client';import{ShieldCheck,LockKeyhole,Zap,ArrowRight,CheckCircle2,Clock3,Copy,Globe2,Headphones,RefreshCw,AlertCircle,ExternalLink,ChevronDown,Menu,X,Star}from'lucide-react';import{QRCodeSVG}from'qrcode.react';import'./style.css';
-const dict={
- Français:{tag:'TRADING PLUS STRUCTURÉ',title:'Prenez vos décisions avec plus de discipline.',sub:'Découvrez GOLD MASTER AI, un Expert Advisor conçu pour analyser l’or et automatiser vos opérations selon des règles prédéfinies.',choose:'Choisissez votre abonnement',monthly:'Mensuel',quarterly:'Trimestriel',semiannual:'Semestriel',annual:'Annuel',days:'jours d’accès',popular:'LE PLUS POPULAIRE',select:'Choisir cette formule',secure:'Paiement vérifié sur la blockchain',instant:'Activation après confirmation',checkout:'Finaliser mon abonnement',email:'Adresse e-mail',network:'Moyen de paiement',pay:'Montant exact à envoyer',address:'Adresse de réception',copy:'Copier',copied:'Copié !',waiting:'En attente de confirmation blockchain',paid:'Paiement confirmé !',license:'Votre code de licence',expiry:'Expiration de la facture',back:'Changer de formule',disclaimer:'Le trading comporte un risque de perte. Aucun bénéfice n’est garanti. Les performances passées ne préjugent pas des résultats futurs.',trust:'Votre confiance compte',trustText:'Chaque paiement est contrôlé sur le réseau sélectionné. Votre abonnement n’est activé qu’après confirmation vérifiable de la transaction.',faq:'Une question ? Notre assistance est là pour vous aider.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- English:{tag:'TRADE WITH MORE STRUCTURE',title:'Make decisions with greater discipline.',sub:'Meet GOLD MASTER AI, an Expert Advisor designed to analyze gold and automate trades using predefined rules.',choose:'Choose your subscription',monthly:'Monthly',quarterly:'Quarterly',semiannual:'6 months',annual:'Annual',days:'days of access',popular:'MOST POPULAR',select:'Choose this plan',secure:'Blockchain-verified payment',instant:'Activation after confirmation',checkout:'Complete subscription',email:'Email address',network:'Payment method',pay:'Exact amount to send',address:'Receiving address',copy:'Copy',copied:'Copied!',waiting:'Waiting for blockchain confirmation',paid:'Payment confirmed!',license:'Your license code',expiry:'Invoice expires',back:'Change plan',disclaimer:'Trading involves risk of loss. No profits are guaranteed. Past performance does not predict future results.',trust:'Your trust matters',trustText:'Each payment is checked on the selected network. Your subscription activates only after verifiable transaction confirmation.',faq:'Need help? Our support team is here for you.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- Español:{tag:'TRADING CON MÁS DISCIPLINA',title:'Tome decisiones con mayor disciplina.',sub:'Conozca GOLD MASTER AI, un asesor experto diseñado para analizar el oro y automatizar operaciones con reglas predefinidas.',choose:'Elija su suscripción',monthly:'Mensual',quarterly:'Trimestral',semiannual:'6 meses',annual:'Anual',days:'días de acceso',popular:'MÁS POPULAR',select:'Elegir este plan',secure:'Pago verificado en blockchain',instant:'Activación tras la confirmación',checkout:'Completar suscripción',email:'Correo electrónico',network:'Método de pago',pay:'Importe exacto a enviar',address:'Dirección de recepción',copy:'Copiar',copied:'¡Copiado!',waiting:'Esperando confirmación blockchain',paid:'¡Pago confirmado!',license:'Su código de licencia',expiry:'Vencimiento de factura',back:'Cambiar plan',disclaimer:'El trading implica riesgo de pérdida. No se garantizan beneficios.',trust:'Su confianza importa',trustText:'Cada pago se verifica en la red seleccionada.',faq:'¿Necesita ayuda? Nuestro equipo está aquí.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- Русский:{tag:'БОЛЬШЕ ДИСЦИПЛИНЫ В ТРЕЙДИНГЕ',title:'Принимайте решения более дисциплинированно.',sub:'GOLD MASTER AI — торговый советник для анализа золота и автоматизации сделок по заданным правилам.',choose:'Выберите подписку',monthly:'На месяц',quarterly:'На 3 месяца',semiannual:'На 6 месяцев',annual:'На год',days:'дней доступа',popular:'ПОПУЛЯРНЫЙ ВЫБОР',select:'Выбрать тариф',secure:'Проверка оплаты в блокчейне',instant:'Активация после подтверждения',checkout:'Оформить подписку',email:'Электронная почта',network:'Способ оплаты',pay:'Точная сумма к отправке',address:'Адрес получения',copy:'Копировать',copied:'Скопировано',waiting:'Ожидание подтверждения сети',paid:'Платёж подтверждён',license:'Ваш лицензионный код',expiry:'Срок действия счёта',back:'Изменить тариф',disclaimer:'Торговля связана с риском убытков. Прибыль не гарантируется.',trust:'Ваше доверие важно',trustText:'Платёж проверяется в выбранной сети.',faq:'Нужна помощь? Мы готовы помочь.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- العربية:{tag:'تداول أكثر انضباطاً',title:'اتخذ قراراتك بمزيد من الانضباط.',sub:'GOLD MASTER AI مستشار تداول مصمم لتحليل الذهب وأتمتة الصفقات وفق قواعد محددة مسبقاً.',choose:'اختر اشتراكك',monthly:'شهري',quarterly:'ثلاثة أشهر',semiannual:'ستة أشهر',annual:'سنوي',days:'يوم من الوصول',popular:'الأكثر شعبية',select:'اختر هذه الخطة',secure:'التحقق من الدفع عبر البلوك تشين',instant:'التفعيل بعد التأكيد',checkout:'إتمام الاشتراك',email:'البريد الإلكتروني',network:'طريقة الدفع',pay:'المبلغ الدقيق للإرسال',address:'عنوان الاستلام',copy:'نسخ',copied:'تم النسخ',waiting:'بانتظار تأكيد الشبكة',paid:'تم تأكيد الدفع',license:'رمز الترخيص الخاص بك',expiry:'انتهاء الفاتورة',back:'تغيير الخطة',disclaimer:'ينطوي التداول على مخاطر الخسارة ولا توجد أرباح مضمونة.',trust:'ثقتك تهمنا',trustText:'يتم التحقق من كل دفعة على الشبكة المختارة.',faq:'هل تحتاج إلى مساعدة؟ نحن هنا لمساعدتك.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- 中文:{tag:'更有纪律地交易',title:'以更严谨的方式做出交易决策。',sub:'GOLD MASTER AI 是一款根据预设规则分析黄金并自动执行交易的智能交易程序。',choose:'选择订阅方案',monthly:'月付',quarterly:'季度',semiannual:'半年',annual:'年度',days:'天使用权',popular:'最受欢迎',select:'选择此方案',secure:'区块链验证付款',instant:'确认后自动激活',checkout:'完成订阅',email:'电子邮箱',network:'支付方式',pay:'准确付款金额',address:'收款地址',copy:'复制',copied:'已复制',waiting:'等待区块链确认',paid:'付款已确认',license:'您的许可证代码',expiry:'账单到期时间',back:'更改方案',disclaimer:'交易存在亏损风险，不保证盈利。',trust:'您的信任很重要',trustText:'每笔付款都将在所选网络上核验。',faq:'需要帮助？请联系我们。',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- Português:{tag:'NEGOCIE COM MAIS DISCIPLINA',title:'Tome decisões com mais disciplina.',sub:'Conheça o GOLD MASTER AI, um Expert Advisor criado para analisar ouro e automatizar operações com regras predefinidas.',choose:'Escolha sua assinatura',monthly:'Mensal',quarterly:'Trimestral',semiannual:'6 meses',annual:'Anual',days:'dias de acesso',popular:'MAIS POPULAR',select:'Escolher plano',secure:'Pagamento verificado na blockchain',instant:'Ativação após confirmação',checkout:'Finalizar assinatura',email:'E-mail',network:'Forma de pagamento',pay:'Valor exato a enviar',address:'Endereço de recebimento',copy:'Copiar',copied:'Copiado!',waiting:'Aguardando confirmação da rede',paid:'Pagamento confirmado!',license:'Seu código de licença',expiry:'Vencimento da fatura',back:'Trocar plano',disclaimer:'Trading envolve risco de perda. Não há lucro garantido.',trust:'Sua confiança importa',trustText:'Cada pagamento é verificado na rede selecionada.',faq:'Precisa de ajuda? Estamos aqui.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- Deutsch:{tag:'MIT MEHR DISZIPLIN HANDELN',title:'Treffen Sie Entscheidungen disziplinierter.',sub:'GOLD MASTER AI ist ein Expert Advisor zur Goldanalyse und Automatisierung nach vordefinierten Regeln.',choose:'Abonnement wählen',monthly:'Monatlich',quarterly:'Vierteljährlich',semiannual:'6 Monate',annual:'Jährlich',days:'Tage Zugang',popular:'AM BELIEBTESTEN',select:'Tarif auswählen',secure:'Blockchain-verifizierte Zahlung',instant:'Aktivierung nach Bestätigung',checkout:'Abonnement abschließen',email:'E-Mail-Adresse',network:'Zahlungsmethode',pay:'Genau zu sendender Betrag',address:'Empfangsadresse',copy:'Kopieren',copied:'Kopiert!',waiting:'Warte auf Blockchain-Bestätigung',paid:'Zahlung bestätigt!',license:'Ihr Lizenzcode',expiry:'Rechnung läuft ab',back:'Tarif ändern',disclaimer:'Trading birgt Verlustrisiken. Gewinne sind nicht garantiert.',trust:'Ihr Vertrauen ist wichtig',trustText:'Jede Zahlung wird im ausgewählten Netzwerk geprüft.',faq:'Fragen? Wir helfen Ihnen gerne.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- हिन्दी:{tag:'अधिक अनुशासित ट्रेडिंग',title:'अधिक अनुशासन के साथ निर्णय लें।',sub:'GOLD MASTER AI सोने का विश्लेषण करने और पूर्वनिर्धारित नियमों के अनुसार ट्रेड स्वचालित करने के लिए बनाया गया Expert Advisor है।',choose:'अपनी सदस्यता चुनें',monthly:'मासिक',quarterly:'त्रैमासिक',semiannual:'6 महीने',annual:'वार्षिक',days:'दिन की पहुँच',popular:'सबसे लोकप्रिय',select:'यह योजना चुनें',secure:'ब्लॉकचेन भुगतान सत्यापन',instant:'पुष्टि के बाद सक्रियण',checkout:'सदस्यता पूरी करें',email:'ईमेल पता',network:'भुगतान का तरीका',pay:'भेजी जाने वाली सटीक राशि',address:'प्राप्तकर्ता पता',copy:'कॉपी करें',copied:'कॉपी हो गया',waiting:'ब्लॉकचेन पुष्टि की प्रतीक्षा',paid:'भुगतान की पुष्टि हुई',license:'आपका लाइसेंस कोड',expiry:'इनवॉइस समाप्ति',back:'योजना बदलें',disclaimer:'ट्रेडिंग में नुकसान का जोखिम है। लाभ की गारंटी नहीं है।',trust:'आपका भरोसा महत्वपूर्ण है',trustText:'हर भुगतान चुने गए नेटवर्क पर जाँचा जाता है।',faq:'मदद चाहिए? हम सहायता के लिए हैं।',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- Türkçe:{tag:'DAHA DİSİPLİNLİ İŞLEM',title:'Daha disiplinli kararlar alın.',sub:'GOLD MASTER AI, altını analiz etmek ve önceden belirlenmiş kurallarla işlemleri otomatikleştirmek için tasarlanmış bir uzman danışmandır.',choose:'Aboneliğinizi seçin',monthly:'Aylık',quarterly:'3 aylık',semiannual:'6 aylık',annual:'Yıllık',days:'gün erişim',popular:'EN POPÜLER',select:'Bu planı seç',secure:'Blockchain ödeme doğrulaması',instant:'Onaydan sonra etkinleştirme',checkout:'Aboneliği tamamla',email:'E-posta adresi',network:'Ödeme yöntemi',pay:'Gönderilecek kesin tutar',address:'Alıcı adresi',copy:'Kopyala',copied:'Kopyalandı!',waiting:'Blockchain onayı bekleniyor',paid:'Ödeme onaylandı!',license:'Lisans kodunuz',expiry:'Fatura sona eriyor',back:'Planı değiştir',disclaimer:'İşlem yapmak zarar riski taşır. Kâr garanti edilmez.',trust:'Güveniniz bizim için önemli',trustText:'Her ödeme seçilen ağda doğrulanır.',faq:'Yardıma mı ihtiyacınız var? Buradayız.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- Kirundi:{tag:'GUCURUZA MU BURYO BUTUNGANYE',title:'Fata ingingo ufise indero n’ugutekereza.',sub:'GOLD MASTER AI ni porogarama ifasha gusesengura igiciro c’inzahabu no gukora ibikorwa hakurikijwe amategeko yashinzwe.',choose:'Hitamwo uburyo bwo kwiyandikisha',monthly:'Ukwezi',quarterly:'Amezi 3',semiannual:'Amezi 6',annual:'Umwaka',days:'imisi yo gukoresha',popular:'ABANTU BAHISEMWO CANE',select:'Hitamwo ubu buryo',secure:'Kwishura kugenzurwa kuri blockchain',instant:'Gukora inyuma yo kwemezwa',checkout:'Sozera ukwiyandikisha',email:'Imeyili',network:'Uburyo bwo kuriha',pay:'Amafaranga nyayo yo kurungika',address:'Aderesi yo kwakira',copy:'Kopa',copied:'Vyakozwe!',waiting:'Turindiriye ukwemezwa na blockchain',paid:'Ukwishura kwemejwe!',license:'Kode yawe y’uruhusha',expiry:'Igihe fagitire irangirira',back:'Hindura uburyo',disclaimer:'Gucuruza birimwo ingorane zo guhomba. Nta nyungu yemewe.',trust:'Ukwizigira kwawe ni ngirakamaro',trustText:'Ukwishura kwose kugenzurwa ku muyoboro wahisemwo.',faq:'Ukeneye gufashwa? Turi hano.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}},
- Kiswahili:{tag:'FANYA BIASHARA KWA NIDHAMU',title:'Fanya maamuzi kwa nidhamu zaidi.',sub:'GOLD MASTER AI ni Expert Advisor iliyoundwa kuchambua dhahabu na kuendesha miamala kwa kufuata kanuni zilizowekwa.',choose:'Chagua usajili wako',monthly:'Kila mwezi',quarterly:'Kila miezi 3',semiannual:'Miezi 6',annual:'Kila mwaka',days:'siku za matumizi',popular:'INAYOPENDEKEZWA',select:'Chagua mpango huu',secure:'Malipo yanathibitishwa kwenye blockchain',instant:'Uanzishaji baada ya uthibitisho',checkout:'Kamilisha usajili',email:'Barua pepe',network:'Njia ya malipo',pay:'Kiasi halisi cha kutuma',address:'Anwani ya kupokea',copy:'Nakili',copied:'Imenakiliwa!',waiting:'Inasubiri uthibitisho wa blockchain',paid:'Malipo yamethibitishwa!',license:'Msimbo wako wa leseni',expiry:'Muda wa ankara kuisha',back:'Badili mpango',disclaimer:'Biashara ya masoko ina hatari ya hasara. Faida haihakikishwi.',trust:'Imani yako ni muhimu',trustText:'Kila malipo hukaguliwa kwenye mtandao uliochagua.',faq:'Unahitaji msaada? Tuko hapa kukusaidia.',method:{USDT_BEP20:'USDT · BNB Smart Chain',USDT_TRC20:'USDT · TRON',BNB:'BNB · BNB Smart Chain',GRAM:'GRAM · TON'}}
-};
-const plans=[['monthly',19,30],['quarterly',49,90],['semiannual',89,180],['annual',149,365]];const methods=[['USDT_BEP20','USDT','BEP20','tether'],['USDT_TRC20','USDT','TRC20','tether'],['BNB','BNB','BSC','bnb'],['GRAM','GRAM','TON','gram']];
-function Logo({type,network}){const mark=type==='tether'?'₮':type==='bnb'?'◆':'G';const badge=network==='BEP20'?'BSC':network==='TRC20'?'TRON':network==='TON'?'TON':null;return <span className={'coin '+type} aria-label={type==='tether'?'Tether':type==='bnb'?'BNB':'GRAM'}><span className="coin-mark">{mark}</span>{badge&&<span className={'network-badge '+(network==='TRC20'?'tron':network==='BEP20'?'bsc':'ton')}>{badge}</span>}</span>}
-function App(){const [lang,setLang]=useState(localStorage.getItem('gmai-lang')||((navigator.language||'fr').startsWith('fr')?'Français':'English'));const t=dict[lang]||dict.English;const [plan,setPlan]=useState('quarterly'),[method,setMethod]=useState('USDT_BEP20'),[email,setEmail]=useState(''),[invoice,setInvoice]=useState(null),[status,setStatus]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copied,setCopied]=useState('');const rtl=lang==='العربية';
- useEffect(()=>{localStorage.setItem('gmai-lang',lang);document.documentElement.lang=lang==='Français'?'fr':lang==='العربية'?'ar':lang==='中文'?'zh':lang==='Русский'?'ru':'en';document.documentElement.dir=rtl?'rtl':'ltr'},[lang]);
- useEffect(()=>{if(!invoice)return;let alive=true;const poll=async()=>{try{const r=await fetch(`/api/invoices/${invoice.id}`);const d=await r.json();if(alive&&r.ok){setInvoice(v=>({...v,...d}));setStatus(d.status);}}catch{}};poll();const id=setInterval(poll,12000);return()=>{alive=false;clearInterval(id)}},[invoice?.id]);
- const chosen=plans.find(x=>x[0]===plan);const create=async e=>{e.preventDefault();setBusy(true);setError('');try{const r=await fetch('/api/invoices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,plan,method})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Unable to create invoice');setInvoice(d);setStatus(d.status)}catch(e){setError(e.message)}finally{setBusy(false)}};
- const copy=async(s,k)=>{try{await navigator.clipboard.writeText(s);setCopied(k);setTimeout(()=>setCopied(''),1800)}catch{setError('Copy unavailable. Please select and copy the address manually.')}};
- return <div className="app" dir={rtl?'rtl':'ltr'}><header className="nav wrap"><a className="brand" href="#top"><span className="brandmark">G<span>M</span></span><span>GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span></a><div className="navright"><span className="securetop"><ShieldCheck size={15}/> SECURE CHECKOUT</span><div className="lang"><Globe2 size={16}/><select aria-label="Language" value={lang} onChange={e=>setLang(e.target.value)}>{Object.keys(dict).map(x=><option key={x}>{x}</option>)}</select><ChevronDown size={13}/></div></div></header>
- <main id="top"><section className="hero"><div className="hero-grid wrap"><div className="hero-copy"><div className="eyebrow"><span/> {t.tag}</div><h1>{t.title}</h1><p>{t.sub}</p><div className="hero-points"><span><ShieldCheck/>{t.secure}</span><span><Zap/>{t.instant}</span></div></div><div className="hero-art"><div className="orbit orbit1"/><div className="orbit orbit2"/><div className="goldcoin">GM</div><div className="art-label"><span className="live-dot"/> GOLD MARKET INTELLIGENCE</div><div className="chartline"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div></div></div></section>
- <section className="section wrap"><div className="section-head"><div><div className="eyebrow dark">MEMBERSHIP</div><h2>{t.choose}</h2><p className="muted">Choisissez la durée qui correspond à votre rythme.</p></div><div className="trust-mini"><LockKeyhole/><span>Secure<br/>checkout</span></div></div>
- {!invoice?<><div className="plans">{plans.map(([id,price,days])=><button key={id} className={`plan ${plan===id?'selected':''} ${id==='quarterly'?'featured':''}`} onClick={()=>setPlan(id)}>{id==='quarterly'&&<span className="popular">{t.popular}</span>}<span className="planname">{t[id]}</span><span className="price"><small>$</small>{price}</span><span className="period">{days} {t.days}</span><span className="plancheck">{plan===id?<CheckCircle2/>:<span/>}</span></button>)}</div>
- <div className="checkout-grid"><div className="checkout-main"><h3>{t.checkout}</h3><form onSubmit={create}><label>{t.email}</label><input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)}/><label>{t.network}</label><div className="methods">{methods.map(([id,name,net,type])=><button type="button" key={id} className={`method ${method===id?'chosen':''}`} onClick={()=>setMethod(id)}><Logo type={type} network={net}/><span><b>{name}</b><small>{net}</small></span><span className="radio">{method===id&&<i/>}</span></button>)}</div>{error&&<div className="error"><AlertCircle size={17}/>{error}</div>}<button className="primary" type="submit" disabled={busy}>{busy?'...':t.checkout}<ArrowRight size={18}/></button><div className="form-note"><LockKeyhole size={14}/> Vos informations sont utilisées uniquement pour gérer votre abonnement.</div></form></div><aside className="summary"><h3>ORDER SUMMARY</h3><div className="summaryrow"><span>{t[plan]}</span><b>${chosen[1].toFixed(2)} USD</b></div><div className="summaryrow"><span>Duration</span><b>{chosen[2]} days</b></div><div className="summarytotal"><span>Total</span><b>${chosen[1].toFixed(2)}</b></div><p>Le montant crypto exact sera calculé au moment de créer la facture.</p><div className="summarysafe"><ShieldCheck/> Verified payment<br/><small>Blockchain transaction monitoring</small></div></aside></div></>:<div className="invoice-layout"><div className="invoice-card"><div className="invoice-status"><span className={invoice.status==='paid'?'green':'amber'}>{invoice.status==='paid'?<CheckCircle2/>:<Clock3/>}{invoice.status==='paid'?t.paid:t.waiting}</span></div><div className="amount-label">{t.pay}</div><div className="amount">{invoice.amount} <small>{invoice.method==='BNB'?'BNB':invoice.method==='GRAM'?'GRAM':'USDT'}</small></div><div className="usdvalue">≈ ${Number(invoice.usd_amount).toFixed(2)} USD · {t.method[method]}</div><div className="qrbox">{invoice.qr?<img src={invoice.qr} alt="Payment QR code"/>:<QRCodeSVG value={invoice.receiver} size={180}/>}</div><div className="address-label">{t.address}</div><div className="addressbox"><span>{invoice.receiver}</span><button onClick={()=>copy(invoice.receiver,'addr')}>{copied==='addr'?t.copied:<Copy size={16}/>}</button></div><div className="payhint">Send the exact amount on the selected network only. Sending on another network may result in permanent loss.</div>{invoice.status==='paid'&&invoice.license_code&&<div className="licensebox"><b>{t.license}</b><code>{invoice.license_code}</code><button onClick={()=>copy(invoice.license_code,'lic')}>{copied==='lic'?t.copied:t.copy}</button></div>}<div className="expiry">{t.expiry}: {new Date(invoice.expires_at).toLocaleString()}</div><button className="backbtn" onClick={()=>{setInvoice(null);setStatus('');setError('')}}>{t.back}</button></div><aside className="summary invoice-summary"><h3>INVOICE</h3><div className="summaryrow"><span>{t.email}</span><b>{invoice.email}</b></div><div className="summaryrow"><span>{t.network}</span><b>{t.method[method]}</b></div><div className="summaryrow"><span>Status</span><b className={invoice.status==='paid'?'green-text':'amber-text'}>{invoice.status}</b></div><div className="summarysafe"><RefreshCw/> Automatic verification<br/><small>Page refreshes payment status every 12 seconds.</small></div></aside></div>}
- </section><section className="trustband"><div className="wrap trustitems"><div><ShieldCheck/><span><b>{t.trust}</b><small>{t.trustText}</small></span></div><div><Zap/><span><b>Automated activation</b><small>Licence generated after network confirmation.</small></span></div><div><Headphones/><span><b>Customer support</b><small>{t.faq}</small></span></div></div></section></main>
- <footer className="footer wrap"><a className="brand footbrand" href="#top"><span className="brandmark">G<span>M</span></span><span>GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span></a><p>{t.disclaimer}</p><span>© {new Date().getFullYear()} GOLD MASTER AI. All rights reserved.</span></footer></div>}
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  ShieldCheck, LockKeyhole, Zap, ArrowRight, CheckCircle2, Clock3, Copy, Globe2,
+  Headphones, RefreshCw, AlertCircle, ChevronDown, Sparkles,
+} from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { dict } from './i18n.js';
+import { Logo } from './Logo.jsx';
+import { ui } from './Ui.js';
+import { Dashboard } from './Dashboard.jsx';
+import { ForexTicker } from './ForexTicker.jsx';
+import './style.css';
 
-createRoot(document.getElementById('root')).render(<App/>);
+const PLANS = [['monthly', 15, 30], ['quarterly', 39, 90], ['semiannual', 69, 180], ['annual', 119, 365]];
+const METHODS = [
+  ['USDT_BEP20', 'USDT', 'BEP20', 'tether'],
+  ['USDT_TRC20', 'USDT', 'TRC20', 'tether'],
+  ['BNB', 'BNB', 'BSC', 'bnb'],
+];
+const HTML_LANG = { 'Français': 'fr', 'العربية': 'ar', '中文': 'zh', 'Русский': 'ru', 'Español': 'es', 'Deutsch': 'de', 'Português': 'pt', 'Türkçe': 'tr', 'हिन्दी': 'hi', 'Kirundi': 'rn', 'Kiswahili': 'sw' };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function InvoiceSteps({ paid, labels }) {
+  return (
+    <ol className="steps" aria-label="Progress">
+      {labels.map((label, i) => {
+        const done = paid || i === 0;
+        const current = !paid && i === 1;
+        return (
+          <li key={label} className={`${done ? 'done' : ''} ${current ? 'current' : ''}`}>
+            <span className="step-dot">{done && !current ? <CheckCircle2 size={16} /> : i + 1}</span>
+            <span>{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function App() {
+  const [lang, setLang] = useState(() => localStorage.getItem('gmai-lang') || ((navigator.language || 'fr').startsWith('fr') ? 'Français' : 'English'));
+  const [plan, setPlan] = useState('quarterly');
+  const [method, setMethod] = useState('USDT_BEP20');
+  const [email, setEmail] = useState('');
+  const [invoice, setInvoice] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [trialBusy, setTrialBusy] = useState(false);
+  const [trialResult, setTrialResult] = useState(null);
+  const [copied, setCopied] = useState('');
+
+  const t = dict[lang] || dict.English;
+  const L = lang === 'Français' ? ui.fr : ui.en;
+  const rtl = lang === 'العربية';
+  const chosen = PLANS.find((x) => x[0] === plan);
+
+  useEffect(() => {
+    localStorage.setItem('gmai-lang', lang);
+    document.documentElement.lang = HTML_LANG[lang] || 'en';
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+  }, [lang, rtl]);
+
+  // Poll the invoice until it is paid or expired.
+  useEffect(() => {
+    if (!invoice || invoice.status === 'paid' || invoice.status === 'expired') return undefined;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const r = await fetch(`/api/invoices/${invoice.id}`);
+        const d = await r.json();
+        if (alive && r.ok) setInvoice((v) => ({ ...v, ...d }));
+      } catch { /* network blip: try again on the next tick */ }
+    };
+    poll();
+    const id = setInterval(poll, 12000);
+    return () => { alive = false; clearInterval(id); };
+  }, [invoice?.id, invoice?.status]);
+
+  const copy = async (text, key) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
+      setTimeout(() => setCopied(''), 1800);
+    } catch {
+      setError(L.copyFail);
+    }
+  };
+
+  const createTrial = async () => {
+    setError('');
+    setTrialResult(null);
+    if (!EMAIL_RE.test(email)) { setError(L.trialEmailErr); return; }
+    setTrialBusy(true);
+    try {
+      const r = await fetch('/api/trial', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Unable to start trial');
+      setTrialResult(d);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setTrialBusy(false);
+    }
+  };
+
+  const createInvoice = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const r = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, plan, method }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Unable to create invoice');
+      setInvoice(d);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetInvoice = () => { setInvoice(null); setError(''); };
+  const paid = invoice?.status === 'paid';
+
+  if (window.location.pathname.replace(/\/$/, '') === '/live') {
+    return (
+      <div className="app" dir={rtl ? 'rtl' : 'ltr'}>
+        <header className="nav">
+          <div className="wrap nav-in">
+            <a className="brand" href="/">
+              <span className="brandmark">G<span>M</span></span>
+              <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
+            </a>
+            <div className="navright"><a className="ghost small-btn" href="/#plans">{t.choose}</a></div>
+          </div>
+        </header>
+        <main className="section wrap"><Dashboard lang={lang} /></main>
+        <footer className="footer"><div className="wrap"><p>{t.disclaimer}</p></div></footer>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app" dir={rtl ? 'rtl' : 'ltr'}>
+      <header className="nav">
+        <div className="wrap nav-in">
+          <a className="brand" href="#top">
+            <span className="brandmark">G<span>M</span></span>
+            <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
+          </a>
+          <nav className="navlinks" aria-label="Main">
+            <a href="/live">{L.seeLive}</a>
+            <a href="#plans">{t.choose}</a>
+          </nav>
+          <div className="navright">
+            <span className="securetop"><ShieldCheck size={15} /> {L.secureTop}</span>
+            <label className="lang">
+              <Globe2 size={16} />
+              <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value)}>
+                {Object.keys(dict).map((x) => <option key={x} value={x}>{x}</option>)}
+              </select>
+              <ChevronDown size={13} />
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <main id="top">
+        <section className="hero">
+          <div className="glow g1" aria-hidden="true" />
+          <div className="glow g2" aria-hidden="true" />
+          <div className="wrap hero-grid">
+            <div className="hero-copy">
+              <span className="eyebrow"><span className="pulse" />{t.tag}</span>
+              <h1>{t.title}</h1>
+              <p className="lead">{t.sub}</p>
+              <div className="hero-cta">
+                <a className="primary" href="#plans">{t.choose}<ArrowRight size={18} /></a>
+                <a className="ghost" href="/live">{L.seeLive}</a>
+              </div>
+              <div className="hero-points">
+                <span><ShieldCheck size={16} />{t.secure}</span>
+                <span><Zap size={16} />{t.instant}</span>
+              </div>
+            </div>
+            <div className="hero-visual"><ForexTicker lang={lang} /></div>
+          </div>
+        </section>
+
+        <section className="section wrap" id="plans">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow dark">MEMBERSHIP</span>
+              <h2>{t.choose}</h2>
+            </div>
+          </div>
+
+          {!invoice ? (
+            <>
+              <div className="plans">
+                {PLANS.map(([id, price, days]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`plan ${plan === id ? 'selected' : ''}`}
+                    onClick={() => setPlan(id)}
+                    aria-pressed={plan === id}
+                  >
+                    {id === 'quarterly' && <span className="popular">{t.popular}</span>}
+                    <span className="planname">{t[id]}</span>
+                    <span className="price"><small>$</small>{price}</span>
+                    <span className="period">{days} {t.days}</span>
+                    <span className="permonth">≈ ${(price / (days / 30)).toFixed(2)} {L.perMonth}</span>
+                    <span className="plancheck">{plan === id ? <CheckCircle2 size={20} /> : <span className="ring" />}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="checkout">
+                <form className="checkout-main" onSubmit={createInvoice}>
+                  <h3>{t.checkout}</h3>
+                  <label htmlFor="email">{t.email}</label>
+                  <input id="email" type="email" required placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+
+                  <span className="label">{t.network}</span>
+                  <div className="methods">
+                    {METHODS.map(([id, name, net, type]) => (
+                      <button type="button" key={id} className={`method ${method === id ? 'chosen' : ''}`} onClick={() => setMethod(id)} aria-pressed={method === id}>
+                        <Logo type={type} network={net} />
+                        <span className="method-text"><b>{name}</b><small>{t.method[id]}</small></span>
+                        <span className="radio">{method === id && <i />}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {error && <div className="error" role="alert"><AlertCircle size={17} />{error}</div>}
+
+                  <button className="primary wide" type="submit" disabled={busy}>
+                    {busy ? '…' : t.checkout}<ArrowRight size={18} />
+                  </button>
+
+                  <div className="divider"><span>or</span></div>
+
+                  <button className="trial-button wide" type="button" onClick={createTrial} disabled={trialBusy}>
+                    {trialBusy ? L.trialActivating : L.trialStart}<Clock3 size={17} />
+                  </button>
+
+                  {trialResult && (
+                    <div className="trial-result" role="status">
+                      <b>{L.trialActive}</b>
+                      <code>{trialResult.license_code}</code>
+                      <button type="button" onClick={() => copy(trialResult.license_code, 'trial')}>
+                        {copied === 'trial' ? L.trialCopied : L.trialCopy}
+                      </button>
+                      <small>{L.trialKeep}</small>
+                    </div>
+                  )}
+
+                  <p className="form-note"><LockKeyhole size={14} /> {L.formNote}</p>
+                </form>
+
+                <aside className="summary">
+                  <h3>{L.orderSummary}</h3>
+                  <div className="summaryrow"><span>{t[plan]}</span><b>${chosen[1].toFixed(2)}</b></div>
+                  <div className="summaryrow"><span>{L.duration}</span><b>{chosen[2]} {t.days}</b></div>
+                  <div className="summarytotal"><span>{L.total}</span><b>${chosen[1].toFixed(2)} USD</b></div>
+                  <p className="muted small">{L.cryptoNote}</p>
+                  <div className="summarysafe"><ShieldCheck size={18} /><span><b>{t.secure}</b><small>{t.trustText}</small></span></div>
+                </aside>
+              </div>
+            </>
+          ) : (
+            <div className="invoice-layout">
+              <div className="invoice-card">
+                <InvoiceSteps paid={paid} labels={L.steps} />
+                <span className={`status-pill ${paid ? 'green' : 'amber'}`}>
+                  {paid ? <CheckCircle2 size={16} /> : <Clock3 size={16} />}
+                  {paid ? t.paid : t.waiting}
+                </span>
+                <div className="amount-label">{t.pay}</div>
+                <div className="amount">{invoice.amount} <small>{invoice.method === 'BNB' ? 'BNB' : invoice.method === 'GRAM' ? 'GRAM' : 'USDT'}</small></div>
+                <div className="usdvalue">≈ ${Number(invoice.usd_amount).toFixed(2)} USD · {t.method[invoice.method]}</div>
+
+                <div className="qrbox">
+                  {invoice.qr ? <img src={invoice.qr} alt="Payment QR code" /> : <QRCodeSVG value={invoice.receiver} size={180} />}
+                </div>
+
+                <div className="label">{t.address}</div>
+                <div className="addressbox">
+                  <span>{invoice.receiver}</span>
+                  <button type="button" onClick={() => copy(invoice.receiver, 'addr')} aria-label={t.copy}>
+                    {copied === 'addr' ? t.copied : <Copy size={16} />}
+                  </button>
+                </div>
+                <p className="payhint">{L.payHint}</p>
+
+                {paid && invoice.license_code && (
+                  <div className="licensebox">
+                    <b>{t.license}</b>
+                    <code>{invoice.license_code}</code>
+                    <button type="button" onClick={() => copy(invoice.license_code, 'lic')}>{copied === 'lic' ? t.copied : t.copy}</button>
+                  </div>
+                )}
+
+                <div className="expiry">{t.expiry}: {new Date(invoice.expires_at).toLocaleString()}</div>
+                <button className="ghost small-btn" type="button" onClick={resetInvoice}>{t.back}</button>
+              </div>
+
+              <aside className="summary">
+                <h3>{L.invoice}</h3>
+                <div className="summaryrow"><span>{t.email}</span><b>{invoice.email}</b></div>
+                <div className="summaryrow"><span>{t.network}</span><b>{t.method[invoice.method]}</b></div>
+                <div className="summaryrow"><span>{L.status}</span><b className={paid ? 'green-text' : 'amber-text'}>{invoice.status}</b></div>
+                <div className="summarysafe"><RefreshCw size={18} /><span><b>{L.autoVerify}</b><small>{L.autoVerifyDesc}</small></span></div>
+              </aside>
+            </div>
+          )}
+          {error && invoice && <div className="error" role="alert"><AlertCircle size={17} />{error}</div>}
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div className="wrap footer-in">
+          <a className="brand" href="#top">
+            <span className="brandmark">G<span>M</span></span>
+            <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
+          </a>
+          <p>{t.disclaimer}</p>
+          <span className="copyright">© {new Date().getFullYear()} GOLD MASTER AI</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);

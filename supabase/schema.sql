@@ -21,3 +21,12 @@ create index if not exists gmai_licenses_email_idx on public.gmai_licenses(email
 -- Keep these tables private. The service-role key is server-only and must never be exposed to the browser.
 alter table public.gmai_invoices enable row level security;
 alter table public.gmai_licenses enable row level security;
+
+-- One-day trial support. Existing paid invoices remain unchanged.
+alter table public.gmai_licenses alter column invoice_id drop not null;
+create unique index if not exists gmai_one_trial_per_email on public.gmai_licenses (lower(email)) where plan = 'trial';
+
+-- Explicit privileges for the server (service_role key). Idempotent: safe to re-run.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.gmai_invoices to service_role;
+grant select, insert, update, delete on public.gmai_licenses to service_role;

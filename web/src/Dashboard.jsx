@@ -4,7 +4,7 @@ import { ui } from './Ui.js';
 import { LineChart } from './Charts.jsx';
 
 // Polls a JSON endpoint. Stops cleanly when the component unmounts.
-function usePoll(url, ms) {
+export function usePoll(url, ms) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
