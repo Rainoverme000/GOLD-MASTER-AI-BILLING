@@ -1,0 +1,31 @@
+
+name: Unpack GOLD MASTER AI release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack release archive
+        run: |
+          ARCHIVE="GOLD_MASTER_AI_COMPLETE_TRIAL_1_DAY.zip"
+          test -f "$ARCHIVE" || (echo "ZIP introuvable à la racine du dépôt." && exit 1)
+          mkdir -p .release-temp
+          unzip -q "$ARCHIVE" -d .release-temp
+          cp -a .release-temp/gold-master-ai-portal/. .
+          rm -rf .release-temp "$ARCHIVE"
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Install GOLD MASTER AI complete release"
+          git push
