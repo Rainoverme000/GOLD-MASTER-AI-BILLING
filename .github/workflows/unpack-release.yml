@@ -7,7 +7,7 @@ on:
       archive:
         description: 'Nom du fichier ZIP à la racine du dépôt'
         required: true
-        default: 'GOLD-MASTER-AI-BILLING-v2.zip'
+        default: 'GOLD-MASTER-AI-BILLING-v2-final.zip'
 
 permissions:
   contents: write
@@ -31,6 +31,9 @@ jobs:
           esac
           if [[ ! -f "$ARCHIVE" ]]; then
             echo "::error::$ARCHIVE est introuvable à la racine du dépôt."
+            echo "ZIP trouvés à la racine :"
+            ls -1 *.zip 2>/dev/null || echo "  (aucun)"
+            echo "Uploadez le ZIP à la racine du dépôt, ou corrigez le nom saisi au lancement."
             exit 1
           fi
           unzip -t "$ARCHIVE"
