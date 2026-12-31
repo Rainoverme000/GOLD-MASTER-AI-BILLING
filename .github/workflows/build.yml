@@ -1,0 +1,31 @@
+name: GOLD MASTER AI - Build and Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install and build web
+        run: |
+          cd web
+          npm install
+          npm run build
+
+      - name: Install server dependencies
+        run: |
+          cd server
+          npm install
