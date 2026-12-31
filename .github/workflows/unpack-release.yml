@@ -1,13 +1,15 @@
-name: Unzip release archive
+name: Unzip any archive
 
-# Placez le ZIP à la racine du dépôt, puis lancez ce workflow depuis l'onglet Actions.
+# Usage : uploadez n'importe quel .zip dans le dépôt (racine ou sous-dossier),
+# puis Actions → Unzip any archive → Run workflow.
+# Laissez le champ vide pour détecter automatiquement le ZIP, ou indiquez son chemin.
 on:
   workflow_dispatch:
     inputs:
       archive:
-        description: 'Nom du fichier ZIP à la racine du dépôt'
-        required: true
-        default: 'GOLD-MASTER-AI-BILLING-v2-final.zip'
+        description: 'Chemin du ZIP dans le dépôt (vide = détection automatique)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -16,53 +18,53 @@ jobs:
   unzip:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-      - name: Validate and extract archive
+      - name: Find and extract archive
         shell: bash
         env:
-          ARCHIVE: ${{ inputs.archive }}
+          INPUT_ARCHIVE: ${{ inputs.archive }}
         run: |
           set -euo pipefail
-          case "$ARCHIVE" in
-            *.zip) ;;
-            *) echo "::error::Le fichier doit se terminer par .zip"; exit 1 ;;
-          esac
-          if [[ ! -f "$ARCHIVE" ]]; then
-            echo "::error::$ARCHIVE est introuvable à la racine du dépôt."
-            echo "ZIP trouvés à la racine :"
-            ls -1 *.zip 2>/dev/null || echo "  (aucun)"
-            echo "Uploadez le ZIP à la racine du dépôt, ou corrigez le nom saisi au lancement."
-            exit 1
+
+          if [[ -n "$INPUT_ARCHIVE" ]]; then
+            ARCHIVE="$INPUT_ARCHIVE"
+          else
+            mapfile -t FOUND < <(find . -name '*.zip' -not -path './.git/*' -not -path '*/node_modules/*' -not -path './.github/*')
+            if [[ ${#FOUND[@]} -eq 0 ]]; then
+              echo "::error::Aucun fichier .zip trouvé dans le dépôt."; exit 1
+            fi
+            if [[ ${#FOUND[@]} -gt 1 ]]; then
+              echo "::error::Plusieurs ZIP trouvés, indiquez le bon chemin dans le champ archive :"
+              printf '  %s\n' "${FOUND[@]}"; exit 1
+            fi
+            ARCHIVE="${FOUND[0]#./}"
           fi
-          unzip -t "$ARCHIVE"
+
+          if [[ ! -f "$ARCHIVE" ]]; then
+            echo "::error::Fichier introuvable : $ARCHIVE"; exit 1
+          fi
+          echo "Archive : $ARCHIVE"
+          unzip -tq "$ARCHIVE"
 
           rm -rf .release-temp && mkdir .release-temp
           unzip -q "$ARCHIVE" -d .release-temp
 
-          # Si l'archive a un seul dossier racine, on part de ce dossier.
+          # Si l'archive contient un seul dossier racine, on le déballe.
           SRC=".release-temp"
           ENTRIES="$(find .release-temp -mindepth 1 -maxdepth 1)"
           if [[ "$(echo "$ENTRIES" | wc -l)" -eq 1 && -d "$ENTRIES" ]]; then
             SRC="$ENTRIES"
           fi
 
-          if [[ ! -f "$SRC/server/src/index.js" || ! -f "$SRC/web/src/main.jsx" ]]; then
-            echo "::error::Structure du ZIP inattendue."
-            find .release-temp -maxdepth 3 -type f | head -80
-            exit 1
-          fi
-
-          # Ne jamais écraser les workflows du dépôt.
+          # Copie sans écraser .git ni .github (workflows).
           rsync -a --exclude='.git/' --exclude='.github/' "$SRC/" ./
           rm -rf .release-temp
           rm -f "$ARCHIVE"
+          echo "Extraction terminée."
 
       - name: Commit and push
         shell: bash
-        env:
-          ARCHIVE: ${{ inputs.archive }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
@@ -71,6 +73,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Aucun changement à committer."
           else
-            git commit -m "Unzip ${ARCHIVE}"
+            git commit -m "Unzip archive via workflow"
             git push
           fi
