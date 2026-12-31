@@ -16,7 +16,6 @@ const METHODS = [
   ['USDT_BEP20', 'USDT', 'BEP20', 'tether'],
   ['USDT_TRC20', 'USDT', 'TRC20', 'tether'],
   ['BNB', 'BNB', 'BSC', 'bnb'],
-  ['GRAM', 'GRAM', 'TON', 'gram'],
 ];
 const HTML_LANG = { 'Français': 'fr', 'العربية': 'ar', '中文': 'zh', 'Русский': 'ru', 'Español': 'es', 'Deutsch': 'de', 'Português': 'pt', 'Türkçe': 'tr', 'हिन्दी': 'hi', 'Kirundi': 'rn', 'Kiswahili': 'sw' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

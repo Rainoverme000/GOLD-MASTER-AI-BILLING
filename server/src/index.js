@@ -25,7 +25,7 @@ const plans = {
   semiannual: { name: '6 months', days: 180, usd: 69 },
   annual: { name: 'Annual', days: 365, usd: 119 },
 };
-const methods = ['USDT_BEP20', 'USDT_TRC20', 'BNB', 'GRAM'];
+const methods = ['USDT_BEP20', 'USDT_TRC20', 'BNB'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // --- helpers -----------------------------------------------------------------
@@ -67,7 +67,7 @@ app.get('/api/config', (_req, res) =>
     plans,
     methods,
     expiryMinutes: config.expiry,
-    addresses: { USDT_BEP20: config.bscReceiver, BNB: config.bscReceiver, USDT_TRC20: config.tronReceiver, GRAM: config.tonReceiver },
+    addresses: { USDT_BEP20: config.bscReceiver, BNB: config.bscReceiver, USDT_TRC20: config.tronReceiver },
   }),
 );
 
