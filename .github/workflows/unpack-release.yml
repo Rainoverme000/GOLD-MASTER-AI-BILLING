@@ -1,70 +1,73 @@
-name: Install GOLD MASTER AI complete release
+name: Unzip release archive
 
+# Placez le ZIP à la racine du dépôt, puis lancez ce workflow depuis l'onglet Actions.
 on:
   workflow_dispatch:
+    inputs:
+      archive:
+        description: 'Nom du fichier ZIP à la racine du dépôt'
+        required: true
+        default: 'GOLD-MASTER-AI-BILLING-v2.zip'
 
 permissions:
   contents: write
 
 jobs:
-  unpack:
+  unzip:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Find and validate release ZIP
-        id: archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          ARCHIVE="$(find . -maxdepth 3 -type f -name 'GOLD_MASTER_AI_COMPLETE_TRIAL_1_DAY.zip' -print -quit)"
-          if [[ -z "$ARCHIVE" ]]; then
-            echo "ERROR: GOLD_MASTER_AI_COMPLETE_TRIAL_1_DAY.zip was not found. Upload it to the repository root, then run this workflow again." >&2
-            exit 1
-          fi
-          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
-          unzip -t "$ARCHIVE"
-
-      - name: Extract project safely
+      - name: Validate and extract archive
         shell: bash
         env:
-          ARCHIVE: ${{ steps.archive.outputs.archive }}
+          ARCHIVE: ${{ inputs.archive }}
         run: |
           set -euo pipefail
-          rm -rf .release-temp
-          mkdir .release-temp
+          case "$ARCHIVE" in
+            *.zip) ;;
+            *) echo "::error::Le fichier doit se terminer par .zip"; exit 1 ;;
+          esac
+          if [[ ! -f "$ARCHIVE" ]]; then
+            echo "::error::$ARCHIVE est introuvable à la racine du dépôt."
+            exit 1
+          fi
+          unzip -t "$ARCHIVE"
+
+          rm -rf .release-temp && mkdir .release-temp
           unzip -q "$ARCHIVE" -d .release-temp
-          PROJECT_DIR=".release-temp/gold-master-ai-portal"
-          if [[ ! -f "$PROJECT_DIR/package.json" || ! -f "$PROJECT_DIR/server/src/index.js" || ! -f "$PROJECT_DIR/web/src/main.jsx" ]]; then
-            echo "ERROR: ZIP structure is not the expected GOLD MASTER AI project." >&2
+
+          # Si l'archive a un seul dossier racine, on part de ce dossier.
+          SRC=".release-temp"
+          ENTRIES="$(find .release-temp -mindepth 1 -maxdepth 1)"
+          if [[ "$(echo "$ENTRIES" | wc -l)" -eq 1 && -d "$ENTRIES" ]]; then
+            SRC="$ENTRIES"
+          fi
+
+          if [[ ! -f "$SRC/server/src/index.js" || ! -f "$SRC/web/src/main.jsx" ]]; then
+            echo "::error::Structure du ZIP inattendue."
             find .release-temp -maxdepth 3 -type f | head -80
             exit 1
           fi
-          # Preserve the workflow currently running; copy the app and server files only.
-          rsync -a --exclude='.git/' --exclude='.github/' "$PROJECT_DIR/" ./
-          rm -rf .release-temp "$ARCHIVE"
 
-      - name: Verify extracted files
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f web/src/main.jsx
-          test -f web/src/style.css
-          test -f server/src/index.js
-          test -f supabase/schema.sql
-          echo "Release files verified."
+          # Ne jamais écraser les workflows du dépôt.
+          rsync -a --exclude='.git/' --exclude='.github/' "$SRC/" ./
+          rm -rf .release-temp
+          rm -f "$ARCHIVE"
 
-      - name: Commit and push release
+      - name: Commit and push
         shell: bash
+        env:
+          ARCHIVE: ${{ inputs.archive }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "Aucun changement à committer."
           else
-            git commit -m "Install GOLD MASTER AI release with one-day trial and payment logos"
+            git commit -m "Unzip ${ARCHIVE}"
             git push
           fi
