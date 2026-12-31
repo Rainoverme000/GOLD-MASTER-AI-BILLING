@@ -129,8 +129,7 @@ function App() {
         <header className="nav">
           <div className="wrap nav-in">
             <a className="brand" href="/">
-              <span className="brandmark">G<span>M</span></span>
-              <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
+                            <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
             </a>
             <div className="navright"><a className="ghost small-btn" href="/#plans">{t.choose}</a></div>
           </div>
@@ -146,8 +145,7 @@ function App() {
       <header className="nav">
         <div className="wrap nav-in">
           <a className="brand" href="#top">
-            <span className="brandmark">G<span>M</span></span>
-            <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
+                        <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
           </a>
           <nav className="navlinks" aria-label="Main">
             <a href="/live">{L.seeLive}</a>
@@ -323,8 +321,7 @@ function App() {
       <footer className="footer">
         <div className="wrap footer-in">
           <a className="brand" href="#top">
-            <span className="brandmark">G<span>M</span></span>
-            <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
+                        <span className="brandtext">GOLD MASTER <b>AI</b><small>INTELLIGENT TRADING SYSTEM</small></span>
           </a>
           <p>{t.disclaimer}</p>
           <span className="copyright">© {new Date().getFullYear()} GOLD MASTER AI</span>
