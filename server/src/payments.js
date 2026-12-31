@@ -11,34 +11,11 @@ export function paymentDestination(method){
   if(method==='GRAM') return config.tonReceiver;
   throw new Error('Unsupported payment method');
 }
-
-// BNB price cache: CoinGecko's free tier answers HTTP 429 when called too often.
-// We refresh at most every 5 minutes and keep the last known price if the API is rate-limited.
-let bnbCache = { price: 0, at: 0 };
-async function fetchBnbPrice(){
-  const sources = [
-    () => json('https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd').then((d) => d?.binancecoin?.usd),
-    () => json('https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT').then((d) => Number(d?.price)),
-  ];
-  for (const source of sources) {
-    try { const p = await source(); if (p > 0) return p; } catch { /* try the next source */ }
-  }
-  return null;
-}
-// Cached for 5 minutes. Order: CoinGecko, then Binance, then the last known price, then BNB_USD_FALLBACK.
-async function bnbUsd(){
-  if(bnbCache.price && Date.now()-bnbCache.at < 5*60_000) return bnbCache.price;
-  const p = await fetchBnbPrice();
-  if (p) { bnbCache = { price: p, at: Date.now() }; return p; }
-  if (bnbCache.price) return bnbCache.price;
-  if (config.bnbFallbackUsd > 0) return config.bnbFallbackUsd;
-  throw new Error('BNB price temporarily unavailable. Please try again in a minute.');
-}
 export async function quoteUsd(method, usd){
   if(method==='USDT_BEP20'||method==='USDT_TRC20') return Number(usd.toFixed(2));
   if(method==='GRAM') { if(!(config.gramUsd>0)) throw new Error('GRAM pricing is not configured.'); return Number((usd/config.gramUsd).toFixed(4)); }
-  const p=await bnbUsd();
-  return Number((usd/p).toFixed(6));
+  const data=await json('https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd');
+  const p=data?.binancecoin?.usd; if(!(p>0)) throw new Error('BNB exchange rate temporarily unavailable.'); return Number((usd/p).toFixed(6));
 }
 
 // Returns a transaction hash only when a matching on-chain transfer is found.
