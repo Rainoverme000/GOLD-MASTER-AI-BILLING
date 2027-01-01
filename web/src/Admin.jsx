@@ -101,7 +101,7 @@ export function Admin() {
       {tab === 'licenses' && Array.isArray(data) && (
         <div className="table-wrap panel">
           <table>
-            <thead><tr><th>E-mail</th><th>Plan</th><th>Statut</th><th>Expire</th><th>MT5</th></tr></thead>
+            <thead><tr><th>E-mail</th><th>Plan</th><th>Statut</th><th>Expire</th><th>MT5</th><th>Dernier signal</th><th>Solde</th><th>Équité</th><th>Trades ouverts</th></tr></thead>
             <tbody>
               {data.map((l) => (
                 <tr key={l.id}>
@@ -110,6 +110,10 @@ export function Admin() {
                   <td><span className={`st st-${l.status}`}>{l.status}</span></td>
                   <td>{new Date(l.expires_at).toLocaleDateString()}</td>
                   <td>{l.mt5_login || '—'}</td>
+                  <td>{l.last_seen ? new Date(l.last_seen).toLocaleString() : 'Jamais'}</td>
+                  <td>{l.last_balance ?? '—'}</td>
+                  <td>{l.last_equity ?? '—'}</td>
+                  <td>{l.open_trades ?? '—'}</td>
                 </tr>
               ))}
             </tbody>

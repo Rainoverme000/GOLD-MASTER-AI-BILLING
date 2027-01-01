@@ -215,6 +215,38 @@ app.post('/api/license/verify', async (req, res) => {
   }
 });
 
+
+// Robot heartbeat: checks the licence AND records the EA's state (balance, equity, open trades).
+app.post('/api/bot/heartbeat', rateLimit(60, 60_000), async (req, res) => {
+  try {
+    const { licenseCode, mt5Login, balance, equity, openTrades, eaVersion } = req.body || {};
+    if (!licenseCode || !mt5Login) return res.status(400).json({ valid: false, reason: 'MISSING_FIELDS' });
+    const login = String(mt5Login).trim();
+    if (!/^\d{4,20}$/.test(login)) return res.status(400).json({ valid: false, reason: 'INVALID_LOGIN' });
+
+    const d = requireDb();
+    const { data: lic, error } = await d.from('gmai_licenses').select('*').eq('license_code', String(licenseCode).trim()).maybeSingle();
+    if (error) throw error;
+    if (!lic) return res.json({ valid: false, reason: 'LICENSE_NOT_FOUND' });
+    if (lic.status !== 'active' || new Date(lic.expires_at) <= new Date()) return res.json({ valid: false, reason: 'LICENSE_EXPIRED_OR_REVOKED' });
+    if (!lic.mt5_login) return res.json({ valid: false, reason: 'LICENSE_NOT_BOUND' });
+    if (String(lic.mt5_login) !== login) return res.json({ valid: false, reason: 'LICENSE_ALREADY_BOUND' });
+
+    const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+    await d.from('gmai_licenses').update({
+      last_seen: new Date().toISOString(),
+      last_balance: num(balance),
+      last_equity: num(equity),
+      open_trades: Number.isInteger(openTrades) ? openTrades : null,
+      ea_version: String(eaVersion || '').slice(0, 20) || null,
+    }).eq('id', lic.id);
+
+    res.json({ valid: true, expiresAt: lic.expires_at });
+  } catch (e) {
+    res.status(500).json({ valid: false, error: e.message });
+  }
+});
+
 // --- admin API ---------------------------------------------------------------
 app.get('/api/admin/scan-status', adminAuth, (_req, res) => res.json({ scanning, intervalSeconds: 30 }));
 

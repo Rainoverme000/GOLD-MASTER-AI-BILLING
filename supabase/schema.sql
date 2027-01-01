@@ -30,3 +30,10 @@ create unique index if not exists gmai_one_trial_per_email on public.gmai_licens
 grant usage on schema public to service_role;
 grant select, insert, update, delete on public.gmai_invoices to service_role;
 grant select, insert, update, delete on public.gmai_licenses to service_role;
+
+-- Robot telemetry (written by the EA heartbeat). Safe to re-run.
+alter table public.gmai_licenses add column if not exists last_seen timestamptz;
+alter table public.gmai_licenses add column if not exists last_balance numeric(18,2);
+alter table public.gmai_licenses add column if not exists last_equity numeric(18,2);
+alter table public.gmai_licenses add column if not exists open_trades integer;
+alter table public.gmai_licenses add column if not exists ea_version text;
