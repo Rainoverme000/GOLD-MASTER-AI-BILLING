@@ -1,5 +1,0 @@
-PORTAIL GOLD MASTER AI — INSTALLATION
-1. Supabase > SQL Editor : collez supabase/schema.sql et exécutez-le.
-2. GitHub : Add file > Upload files. Glissez TOUT le contenu de ce dossier
-   (server, web, supabase, docs, README.md...) à la racine du dépôt. Commit changes.
-3. Render : Manual Deploy > Clear build cache & deploy. Attendez le statut Live.
