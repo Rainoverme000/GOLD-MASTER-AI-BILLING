@@ -45,3 +45,6 @@ alter table public.gmai_invoices add column if not exists broker_server text;
 -- One MT5 account = one device (device_id is bound by the robot on first use).
 alter table public.gmai_licenses add column if not exists device_id text;
 alter table public.gmai_licenses add column if not exists device_bound_at timestamptz;
+
+-- Trial abuse control: remember the connection that started a trial.
+alter table public.gmai_licenses add column if not exists trial_ip text;

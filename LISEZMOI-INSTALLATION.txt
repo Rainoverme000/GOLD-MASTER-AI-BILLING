@@ -2,5 +2,4 @@ PORTAIL GOLD MASTER AI — INSTALLATION
 1. Supabase > SQL Editor : collez supabase/schema.sql et exécutez-le (sans risque à relancer).
 2. GitHub : Add file > Upload files. Glissez TOUT le contenu de ce dossier à la racine du dépôt. Commit changes.
 3. Render : Manual Deploy > Clear build cache & deploy. Attendez le statut Live.
-Le client saisit son numéro de compte MT5 et son serveur au paiement. Aucun code à copier.
-Un compte MT5 n'est utilisable que sur un seul appareil à la fois.
+Essai gratuit : un seul par compte MT5 et par connexion.

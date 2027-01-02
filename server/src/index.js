@@ -189,13 +189,26 @@ app.post('/api/trial', rateLimit(5, 60_000), async (req, res) => {
     if (!email || !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
     if (!acc) return res.status(400).json({ error: 'Enter your MT5 account number and broker server.' });
 
+    // One free trial per MT5 account and per connection, whatever the e-mail used.
+    const d = requireDb();
+    const ip = String(req.ip || '');
+    const [byAccount, byIp] = await Promise.all([
+      d.from('gmai_licenses').select('id').eq('plan', 'trial').eq('mt5_login', acc.login).limit(1),
+      d.from('gmai_licenses').select('id').eq('plan', 'trial').eq('trial_ip', ip).limit(1),
+    ]);
+    if (byAccount.error) throw byAccount.error;
+    if (byIp.error) throw byIp.error;
+    if ((byAccount.data || []).length || (byIp.data || []).length) {
+      return res.status(409).json({ error: 'A free trial was already used for this MT5 account or from this connection.' });
+    }
+
     const starts = new Date();
     const expires = new Date(starts.getTime() + 24 * 60 * 60 * 1000);
-    const { data, error } = await requireDb()
+    const { data, error } = await d
       .from('gmai_licenses')
       .insert({
         invoice_id: null, email: email.trim().toLowerCase(), license_code: randomCode(), plan: 'trial',
-        mt5_login: acc.login, broker_server: acc.server, bound_at: starts.toISOString(),
+        mt5_login: acc.login, broker_server: acc.server, bound_at: starts.toISOString(), trial_ip: ip,
         starts_at: starts.toISOString(), expires_at: expires.toISOString(), status: 'active',
       })
       .select('mt5_login,expires_at')
