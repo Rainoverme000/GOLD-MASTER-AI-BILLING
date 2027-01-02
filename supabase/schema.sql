@@ -37,3 +37,11 @@ alter table public.gmai_licenses add column if not exists last_balance numeric(1
 alter table public.gmai_licenses add column if not exists last_equity numeric(18,2);
 alter table public.gmai_licenses add column if not exists open_trades integer;
 alter table public.gmai_licenses add column if not exists ea_version text;
+
+-- Account-based access: the invoice keeps the MT5 account the client gave at checkout.
+alter table public.gmai_invoices add column if not exists mt5_login text;
+alter table public.gmai_invoices add column if not exists broker_server text;
+
+-- One MT5 account = one device (device_id is bound by the robot on first use).
+alter table public.gmai_licenses add column if not exists device_id text;
+alter table public.gmai_licenses add column if not exists device_bound_at timestamptz;

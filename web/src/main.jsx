@@ -64,6 +64,8 @@ function App() {
   const [plan, setPlan] = useState('quarterly');
   const [method, setMethod] = useState('USDT_BEP20');
   const [email, setEmail] = useState('');
+  const [mt5, setMt5] = useState('');
+  const [server, setServer] = useState('');
   const [invoice, setInvoice] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -112,9 +114,10 @@ function App() {
     setError('');
     setTrialResult(null);
     if (!EMAIL_RE.test(email)) { setError(L.trialEmailErr); return; }
+    if (!/^\d{4,20}$/.test(mt5) || server.trim().length < 3) { setError(L.accountErr); return; }
     setTrialBusy(true);
     try {
-      const r = await fetch('/api/trial', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const r = await fetch('/api/trial', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, mt5Login: mt5, brokerServer: server.trim() }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Unable to start trial');
       setTrialResult(d);
@@ -130,7 +133,7 @@ function App() {
     setBusy(true);
     setError('');
     try {
-      const r = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, plan, method }) });
+      const r = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, plan, method, mt5Login: mt5, brokerServer: server.trim() }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Unable to create invoice');
       setInvoice(d);
@@ -247,6 +250,12 @@ function App() {
                   <h3>{t.checkout}</h3>
                   <label htmlFor="email">{t.email}</label>
                   <input id="email" type="email" required placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <label htmlFor="mt5">{L.mt5Label}</label>
+                  <input id="mt5" inputMode="numeric" required placeholder="12345678" value={mt5} onChange={(e) => setMt5(e.target.value.replace(/\D/g, ''))} />
+                  <small className="field-hint">{L.mt5Hint}</small>
+                  <label htmlFor="server">{L.serverLabel}</label>
+                  <input id="server" required placeholder="FBS-Real-1" value={server} onChange={(e) => setServer(e.target.value)} />
+                  <small className="field-hint">{L.serverHint}</small>
 
                   <span className="label">{t.network}</span>
                   <div className="methods">
@@ -271,16 +280,7 @@ function App() {
                     {trialBusy ? L.trialActivating : L.trialStart}<Clock3 size={17} />
                   </button>
 
-                  {trialResult && (
-                    <div className="trial-result" role="status">
-                      <b>{L.trialActive}</b>
-                      <code>{trialResult.license_code}</code>
-                      <button type="button" onClick={() => copy(trialResult.license_code, 'trial')}>
-                        {copied === 'trial' ? L.trialCopied : L.trialCopy}
-                      </button>
-                      <small>{L.trialKeep}</small>
-                    </div>
-                  )}
+                  {trialResult && <div className="trial-result" role="status"><b>{L.activated}</b><small>{L.activatedFor} {trialResult.mt5Login}</small></div>}
 
                   <p className="form-note"><LockKeyhole size={14} /> {L.formNote}</p>
                 </form>
@@ -320,13 +320,7 @@ function App() {
                 </div>
                 <p className="payhint">{L.payHint}</p>
 
-                {paid && invoice.license_code && (
-                  <div className="licensebox">
-                    <b>{t.license}</b>
-                    <code>{invoice.license_code}</code>
-                    <button type="button" onClick={() => copy(invoice.license_code, 'lic')}>{copied === 'lic' ? t.copied : t.copy}</button>
-                  </div>
-                )}
+                {paid && <div className="licensebox"><b>{L.activated}</b><small>{L.activatedFor} {invoice.mt5_login}</small></div>}
 
                 <div className="expiry">{t.expiry}: {new Date(invoice.expires_at).toLocaleString()}</div>
                 <button className="ghost small-btn" type="button" onClick={resetInvoice}>{t.back}</button>

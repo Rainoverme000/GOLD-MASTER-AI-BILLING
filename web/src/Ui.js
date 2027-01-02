@@ -2,6 +2,13 @@
 export const ui = {
   fr: {
     secureTop: 'PAIEMENT SÉCURISÉ',
+    mt5Label: 'Numéro de compte MT5 (login)',
+    mt5Hint: 'Le numéro affiché dans MetaTrader 5, en haut à gauche. Le robot s’active automatiquement sur ce compte.',
+    serverLabel: 'Serveur du courtier',
+    serverHint: 'Exactement comme dans MT5 (ex. FBS-Real-1).',
+    accountErr: 'Entrez votre numéro de compte MT5 et le serveur du courtier.',
+    activated: 'Robot activé automatiquement',
+    activatedFor: 'Compte MT5 :',
     seeLive: 'Voir le marché en direct',
     statPlans: '4 formules',
     statNetworks: '4 réseaux de paiement',
@@ -68,6 +75,13 @@ export const ui = {
   },
   en: {
     secureTop: 'SECURE CHECKOUT',
+    mt5Label: 'MT5 account number (login)',
+    mt5Hint: 'The number shown in MetaTrader 5, top left. The robot activates automatically on this account.',
+    serverLabel: 'Broker server',
+    serverHint: 'Exactly as shown in MT5 (e.g. FBS-Real-1).',
+    accountErr: 'Enter your MT5 account number and broker server.',
+    activated: 'Robot activated automatically',
+    activatedFor: 'MT5 account:',
     seeLive: 'See live market',
     statPlans: '4 plans',
     statNetworks: '4 payment networks',

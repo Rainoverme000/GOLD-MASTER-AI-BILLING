@@ -57,6 +57,28 @@ setInterval(() => hits.clear(), 10 * 60 * 1000).unref();
 
 const randomCode = () => crypto.randomBytes(18).toString('hex').toUpperCase();
 
+// MT5 account = the licence key. Login is 4-20 digits, server is the broker server name.
+function parseAccount(body) {
+  const login = String(body?.mt5Login || '').trim();
+  const server = String(body?.brokerServer || '').trim().slice(0, 100);
+  return /^\d{4,20}$/.test(login) && server.length >= 3 ? { login, server } : null;
+}
+
+// Latest active, non-expired licence for this MT5 login.
+async function findActiveLicense(d, login) {
+  const { data, error } = await d
+    .from('gmai_licenses')
+    .select('*')
+    .eq('mt5_login', login)
+    .eq('status', 'active')
+    .gt('expires_at', new Date().toISOString())
+    .order('expires_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 // --- public API --------------------------------------------------------------
 // Reads the "role" claim of the Supabase key (no secret is returned).
 function keyRole(key) {
@@ -99,9 +121,11 @@ app.get('/api/bot/state', (_req, res) => res.json(getBotState()));
 
 app.post('/api/invoices', rateLimit(10, 60_000), async (req, res) => {
   try {
-    const { email, plan, method } = req.body || {};
+    const { email, plan, method, mt5Login, brokerServer } = req.body || {};
+    const acc = parseAccount({ mt5Login, brokerServer });
     if (!email || !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
     if (!plans[plan] || !methods.includes(method)) return res.status(400).json({ error: 'Choose a valid plan and payment method.' });
+    if (!acc) return res.status(400).json({ error: 'Enter your MT5 account number and broker server.' });
 
     const dest = paymentDestination(method);
     if (!dest) return res.status(503).json({ error: 'This payment network is not configured yet.' });
@@ -123,7 +147,7 @@ app.post('/api/invoices', rateLimit(10, 60_000), async (req, res) => {
     const { data, error } = await dbx
       .from('gmai_invoices')
       .insert({
-        id, email: email.toLowerCase(), plan, method, amount,
+        id, email: email.toLowerCase(), plan, method, amount, mt5_login: acc.login, broker_server: acc.server,
         usd_amount: plans[plan].usd, receiver: dest, status: 'pending',
         created_block: createdBlock, expires_at: expires,
       })
@@ -147,7 +171,7 @@ app.get('/api/invoices/:id', async (req, res) => {
   try {
     const { data, error } = await requireDb()
       .from('gmai_invoices')
-      .select('id,email,plan,method,amount,usd_amount,receiver,status,expires_at,paid_at,license_code')
+      .select('id,email,plan,method,amount,usd_amount,receiver,status,expires_at,paid_at,mt5_login,broker_server')
       .eq('id', req.params.id)
       .maybeSingle();
     if (error) throw error;
@@ -161,77 +185,75 @@ app.get('/api/invoices/:id', async (req, res) => {
 app.post('/api/trial', rateLimit(5, 60_000), async (req, res) => {
   try {
     const { email } = req.body || {};
+    const acc = parseAccount(req.body);
     if (!email || !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
+    if (!acc) return res.status(400).json({ error: 'Enter your MT5 account number and broker server.' });
 
-    const d = requireDb();
-    const normalized = email.trim().toLowerCase();
     const starts = new Date();
     const expires = new Date(starts.getTime() + 24 * 60 * 60 * 1000);
-    const { data, error } = await d
+    const { data, error } = await requireDb()
       .from('gmai_licenses')
       .insert({
-        invoice_id: null, email: normalized, license_code: randomCode(), plan: 'trial',
+        invoice_id: null, email: email.trim().toLowerCase(), license_code: randomCode(), plan: 'trial',
+        mt5_login: acc.login, broker_server: acc.server, bound_at: starts.toISOString(),
         starts_at: starts.toISOString(), expires_at: expires.toISOString(), status: 'active',
       })
-      .select('license_code,starts_at,expires_at')
+      .select('mt5_login,expires_at')
       .single();
     if (error) {
       if (error.code === '23505') return res.status(409).json({ error: 'A free trial has already been used with this email address.' });
       throw error;
     }
-    res.status(201).json(data);
+    res.status(201).json({ activated: true, mt5Login: data.mt5_login, expiresAt: data.expires_at });
   } catch (e) {
     console.error('Trial creation failed:', e);
     res.status(500).json({ error: e.message || 'Could not start free trial.' });
   }
 });
 
-app.post('/api/license/verify', async (req, res) => {
+// The robot calls this automatically: it sends its own MT5 account, no code needed.
+app.post('/api/access/check', rateLimit(60, 60_000), async (req, res) => {
   try {
-    const { licenseCode, mt5Login, brokerServer } = req.body || {};
-    if (!licenseCode || !mt5Login) return res.status(400).json({ valid: false, error: 'License code and MT5 login are required.' });
-    const login = String(mt5Login).trim();
-    if (!/^\d{4,20}$/.test(login)) return res.status(400).json({ valid: false, error: 'Invalid MT5 login.' });
-
+    const acc = parseAccount(req.body);
+    if (!acc) return res.status(400).json({ valid: false, reason: 'INVALID_ACCOUNT' });
     const d = requireDb();
-    const { data, error } = await d.from('gmai_licenses').select('*').eq('license_code', String(licenseCode).trim()).maybeSingle();
-    if (error) throw error;
-    if (!data) return res.json({ valid: false, reason: 'LICENSE_NOT_FOUND' });
-    if (data.status !== 'active' || new Date(data.expires_at) <= new Date()) {
-      return res.json({ valid: false, reason: 'LICENSE_EXPIRED_OR_REVOKED' });
-    }
-    if (data.mt5_login && String(data.mt5_login) !== login) return res.json({ valid: false, reason: 'LICENSE_ALREADY_BOUND' });
-    if (!data.mt5_login) {
-      const { error: up } = await d
-        .from('gmai_licenses')
-        .update({ mt5_login: login, broker_server: brokerServer || null, bound_at: new Date().toISOString() })
-        .eq('id', data.id)
-        .is('mt5_login', null);
-      if (up) throw up;
-    }
-    res.json({ valid: true, plan: data.plan, expiresAt: data.expires_at, mt5Login: login });
+    const lic = await findActiveLicense(d, acc.login);
+    if (!lic) return res.json({ valid: false, reason: 'NO_ACTIVE_SUBSCRIPTION' });
+    const dev = await checkDevice(d, lic, req.body?.deviceId);
+    if (!dev.ok) return res.json({ valid: false, reason: dev.reason });
+    res.json({ valid: true, plan: lic.plan, expiresAt: lic.expires_at });
   } catch (e) {
     res.status(500).json({ valid: false, error: e.message });
   }
 });
 
+// One MT5 account = one device. The first device that uses the account is bound to it.
+// Another device is refused while the bound device is active (heartbeat in the last 48h).
+const DEVICE_RE = /^[a-zA-Z0-9]{16,64}$/;
+async function checkDevice(d, lic, deviceId) {
+  if (!DEVICE_RE.test(String(deviceId || ''))) return { ok: false, reason: 'INVALID_DEVICE' };
+  if (lic.device_id === deviceId) return { ok: true };
+  const silentFor = lic.last_seen ? Date.now() - new Date(lic.last_seen).getTime() : Infinity;
+  if (!lic.device_id || silentFor > 48 * 3600 * 1000) {
+    if (lic.device_id) console.log(`Device changed for licence ${lic.id}: previous device silent for 48h.`);
+    await d.from('gmai_licenses').update({ device_id: deviceId, device_bound_at: new Date().toISOString() }).eq('id', lic.id);
+    return { ok: true };
+  }
+  return { ok: false, reason: 'ACCOUNT_IN_USE_ON_ANOTHER_DEVICE' };
+}
 
-// Robot heartbeat: checks the licence AND records the EA's state (balance, equity, open trades).
+// Robot heartbeat: same automatic check, plus the robot's state (balance, equity, open trades).
 app.post('/api/bot/heartbeat', rateLimit(60, 60_000), async (req, res) => {
   try {
-    const { licenseCode, mt5Login, balance, equity, openTrades, eaVersion } = req.body || {};
-    if (!licenseCode || !mt5Login) return res.status(400).json({ valid: false, reason: 'MISSING_FIELDS' });
-    const login = String(mt5Login).trim();
-    if (!/^\d{4,20}$/.test(login)) return res.status(400).json({ valid: false, reason: 'INVALID_LOGIN' });
-
+    const acc = parseAccount(req.body);
+    if (!acc) return res.status(400).json({ valid: false, reason: 'INVALID_ACCOUNT' });
     const d = requireDb();
-    const { data: lic, error } = await d.from('gmai_licenses').select('*').eq('license_code', String(licenseCode).trim()).maybeSingle();
-    if (error) throw error;
-    if (!lic) return res.json({ valid: false, reason: 'LICENSE_NOT_FOUND' });
-    if (lic.status !== 'active' || new Date(lic.expires_at) <= new Date()) return res.json({ valid: false, reason: 'LICENSE_EXPIRED_OR_REVOKED' });
-    if (!lic.mt5_login) return res.json({ valid: false, reason: 'LICENSE_NOT_BOUND' });
-    if (String(lic.mt5_login) !== login) return res.json({ valid: false, reason: 'LICENSE_ALREADY_BOUND' });
+    const lic = await findActiveLicense(d, acc.login);
+    if (!lic) return res.json({ valid: false, reason: 'NO_ACTIVE_SUBSCRIPTION' });
+    const dev = await checkDevice(d, lic, req.body?.deviceId);
+    if (!dev.ok) return res.json({ valid: false, reason: dev.reason });
 
+    const { balance, equity, openTrades, eaVersion } = req.body || {};
     const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
     await d.from('gmai_licenses').update({
       last_seen: new Date().toISOString(),
@@ -240,8 +262,7 @@ app.post('/api/bot/heartbeat', rateLimit(60, 60_000), async (req, res) => {
       open_trades: Number.isInteger(openTrades) ? openTrades : null,
       ea_version: String(eaVersion || '').slice(0, 20) || null,
     }).eq('id', lic.id);
-
-    res.json({ valid: true, expiresAt: lic.expires_at });
+    res.json({ valid: true, plan: lic.plan, expiresAt: lic.expires_at });
   } catch (e) {
     res.status(500).json({ valid: false, error: e.message });
   }
@@ -314,6 +335,7 @@ async function activateInvoice(inv, tx) {
   let code = randomCode();
   const { error: licErr } = await db.from('gmai_licenses').insert({
     invoice_id: inv.id, email: inv.email, license_code: code, plan: inv.plan,
+    mt5_login: inv.mt5_login, broker_server: inv.broker_server, bound_at: new Date().toISOString(),
     starts_at: new Date().toISOString(), expires_at: expires, status: 'active',
   });
   if (licErr) {

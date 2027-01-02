@@ -338,3 +338,5 @@ td small { font-weight: 600; }
 .st-paid, .st-active { background: #d8f5e7; }
 .st-pending { background: var(--gold-soft); }
 .st-expired, .st-revoked { background: #fde0e2; }
+
+.field-hint { display: block; font-size: 12px; font-weight: 600; margin: 6px 0 0; }
