@@ -11,6 +11,7 @@ import { ui } from './Ui.js';
 import { Dashboard } from './Dashboard.jsx';
 import { ForexTicker } from './ForexTicker.jsx';
 import { Admin } from './Admin.jsx';
+import { SupportWidget } from './SupportWidget.jsx';
 import './style.css';
 
 const PLANS = [['monthly', 15, 30], ['quarterly', 39, 90], ['semiannual', 69, 180], ['annual', 119, 365]];
@@ -338,6 +339,8 @@ function App() {
           {error && invoice && <div className="error" role="alert"><AlertCircle size={17} />{error}</div>}
         </section>
       </main>
+
+      <SupportWidget lang={lang} />
 
       <footer className="footer">
         <div className="wrap footer-in">

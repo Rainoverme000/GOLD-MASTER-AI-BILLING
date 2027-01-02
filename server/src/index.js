@@ -337,6 +337,137 @@ app.get('/api/admin/licenses', adminAuth, async (_req, res) => {
   }
 });
 
+
+// --- support: robot first, then hand-over to the admin ------------------------
+const SUPPORT_ID_RE = /^[a-zA-Z0-9-]{16,64}$/;
+const HANDOFF_RE = /(humain|human|agent|conseiller|parler [àa] (quelqu|un)|plainte|arnaque|fraude|litige|rembours|refund|bug|probl[eè]me grave)/i;
+const FAQ = [
+  { re: /(prix|tarif|combien|co[uû]t|price|cost)/i, a: 'Formules : Monthly 15 $, Quarterly 39 $ (90 jours), 6 months 69 $, Annual 119 $. Paiement en USDT (BEP20 ou TRC20) ou en BNB.' },
+  { re: /(payer|paiement|pay|usdt|bnb|r[ée]seau|network|montant|facture)/i, a: "Envoyez le montant exact affiché sur la facture, sur le réseau choisi. La licence s'active automatiquement après confirmation sur la blockchain, en général en quelques minutes." },
+  { re: /(essai|gratuit|trial|free)/i, a: "L'essai gratuit dure 24 heures. Il est limité à un essai par compte MT5 et par connexion." },
+  { re: /(install|mt5|metatrader|robot|expert)/i, a: "Installation : copiez le dossier MQL5 du ZIP dans le dossier de données de MT5, autorisez https://gold-master-ai-portal.onrender.com dans Outils > Options > Expert Advisors (WebRequest), puis compilez l'EA (F7). Aucun code à saisir : le robot s'active seul sur votre compte." },
+  { re: /(non activ|pas activ|inactif|NO_ACTIVE|ne (trade|marche|fonctionne) pas|ne d[ée]marre)/i, a: "Vérifiez que le numéro de compte saisi à l'achat est exact et que le serveur correspond à celui de MT5. Après confirmation du paiement, attendez 5 minutes puis relancez le robot." },
+  { re: /(d[ée]j[àa] utilis|autre appareil|ACCOUNT_IN_USE)/i, a: "Un compte MT5 ne peut être utilisé que sur un seul appareil à la fois. Pour changer d'ordinateur, arrêtez le robot sur l'ancien : le nouveau sera accepté après 48 heures d'inactivité de l'ancien." },
+  { re: /(expir|renouvel|renew|prolong)/i, a: 'Pour renouveler, choisissez une formule sur le site avec le même numéro de compte MT5 : le robot reprend automatiquement.' },
+  { re: /(gain|garanti|rentab|profit|risque|risk)/i, a: "Aucun gain n'est garanti. Le trading comporte un risque de perte en capital. Les performances passées ne préjugent pas des résultats futurs." },
+];
+
+async function aiAnswer(text) {
+  if (!config.anthropicKey) return null;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': config.anthropicKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: config.supportModel,
+        max_tokens: 300,
+        system: "Tu es l'assistant support de GOLD MASTER AI, un portail d'abonnement pour un robot de trading MT5. Réponds en français, brièvement. Ne promets jamais de gains ni de remboursement. N'invente aucun prix ni délai. Si tu ne peux pas répondre avec certitude, réponds exactement : TRANSFERT.",
+        messages: [{ role: 'user', content: text }],
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const d = await r.json();
+    const out = (d.content || []).map((b) => b.text || '').join('').trim();
+    return out || null;
+  } catch {
+    return null;
+  }
+}
+
+async function botReply(msg) {
+  if (HANDOFF_RE.test(msg)) return { handoff: true, text: "Je transfère votre demande à notre équipe. Un conseiller vous répondra dans cette conversation." };
+  const faq = FAQ.find((f) => f.re.test(msg));
+  if (faq) return { handoff: false, text: faq.a };
+  const ai = await aiAnswer(msg);
+  if (!ai || ai.includes('TRANSFERT')) return { handoff: true, text: "Je ne suis pas certain de bien répondre. Je transfère votre demande à notre équipe." };
+  return { handoff: false, text: ai };
+}
+
+async function getMode(d, id) {
+  const { data } = await d.from('gmai_support_conversations').select('mode').eq('conversation_id', id).maybeSingle();
+  return data?.mode || 'bot';
+}
+async function setMode(d, id, mode) {
+  await d.from('gmai_support_conversations').upsert({ conversation_id: id, mode, updated_at: new Date().toISOString() });
+}
+
+app.post('/api/support/message', rateLimit(30, 60_000), async (req, res) => {
+  try {
+    const id = String(req.body?.conversationId || '');
+    const msg = String(req.body?.text || '').trim().slice(0, 1000);
+    if (!SUPPORT_ID_RE.test(id) || !msg) return res.status(400).json({ error: 'Invalid message.' });
+    const d = requireDb();
+    await d.from('gmai_support_messages').insert({ conversation_id: id, role: 'user', content: msg });
+    if ((await getMode(d, id)) === 'human') return res.json({ mode: 'human' });
+
+    const reply = await botReply(msg);
+    if (reply.handoff) await setMode(d, id, 'human');
+    await d.from('gmai_support_messages').insert({ conversation_id: id, role: 'bot', content: reply.text });
+    res.json({ mode: reply.handoff ? 'human' : 'bot' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.get('/api/support/messages', rateLimit(120, 60_000), async (req, res) => {
+  try {
+    const id = String(req.query.conversationId || '');
+    if (!SUPPORT_ID_RE.test(id)) return res.status(400).json({ error: 'Invalid conversation.' });
+    const d = requireDb();
+    const { data, error } = await d.from('gmai_support_messages').select('role,content,created_at').eq('conversation_id', id).order('created_at', { ascending: true }).limit(200);
+    if (error) throw error;
+    res.json({ mode: await getMode(d, id), messages: data });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Admin side of the support
+app.get('/api/admin/support', adminAuth, async (_req, res) => {
+  try {
+    const { data, error } = await requireDb().from('gmai_support_conversations').select('*').order('updated_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    res.json(data);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.get('/api/admin/support/:id', adminAuth, async (req, res) => {
+  try {
+    const d = requireDb();
+    const { data, error } = await d.from('gmai_support_messages').select('role,content,created_at').eq('conversation_id', req.params.id).order('created_at', { ascending: true }).limit(300);
+    if (error) throw error;
+    res.json({ mode: await getMode(d, req.params.id), messages: data });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/admin/support/:id/reply', adminAuth, async (req, res) => {
+  try {
+    const text = String(req.body?.text || '').trim().slice(0, 1000);
+    if (!text) return res.status(400).json({ error: 'Empty message.' });
+    const d = requireDb();
+    await d.from('gmai_support_messages').insert({ conversation_id: req.params.id, role: 'admin', content: text });
+    await setMode(d, req.params.id, 'human');
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/admin/support/:id/bot', adminAuth, async (req, res) => {
+  try {
+    const d = requireDb();
+    await setMode(d, req.params.id, 'bot');
+    await d.from('gmai_support_messages').insert({ conversation_id: req.params.id, role: 'bot', content: "La conversation est reprise par l'assistant." });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // Unknown API routes must return JSON, not the web app.
 app.all('/api/*', (_req, res) => res.status(404).json({ error: 'Not found' }));
 

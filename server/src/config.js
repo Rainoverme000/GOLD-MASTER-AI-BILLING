@@ -22,6 +22,10 @@ export const config = {
   tonKey: process.env.TON_API_KEY,
   gramMaster: process.env.TON_GRAM_JETTON_MASTER,
   bnbFallbackUsd: Number(process.env.BNB_USD_FALLBACK || 0),
+
+  // Optional AI answers for the support assistant. Without a key, unknown questions go to the admin.
+  anthropicKey: process.env.ANTHROPIC_API_KEY || '',
+  supportModel: process.env.SUPPORT_AI_MODEL || 'claude-haiku-5-5',
   expiry: Number(process.env.INVOICE_EXPIRY_MINUTES || 30),
   confirms: {
     bsc: Number(process.env.REQUIRED_BSC_CONFIRMATIONS || 12),

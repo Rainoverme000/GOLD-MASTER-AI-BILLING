@@ -48,3 +48,23 @@ alter table public.gmai_licenses add column if not exists device_bound_at timest
 
 -- Trial abuse control: remember the connection that started a trial.
 alter table public.gmai_licenses add column if not exists trial_ip text;
+
+-- Support: messages and who answers (robot or admin) for each conversation.
+create table if not exists public.gmai_support_conversations (
+  conversation_id text primary key,
+  mode text not null default 'bot' check (mode in ('bot','human')),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.gmai_support_messages (
+  id bigint generated always as identity primary key,
+  conversation_id text not null,
+  role text not null check (role in ('user','bot','admin')),
+  content text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists gmai_support_messages_conv on public.gmai_support_messages(conversation_id, created_at);
+alter table public.gmai_support_conversations enable row level security;
+alter table public.gmai_support_messages enable row level security;
+grant select, insert, update, delete on public.gmai_support_conversations to service_role;
+grant select, insert, update, delete on public.gmai_support_messages to service_role;
+grant usage, select on all sequences in schema public to service_role;
